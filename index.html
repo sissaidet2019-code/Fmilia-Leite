@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuizFamília Leite</title>
+  <title>QuizFamília Neon</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -104,12 +104,20 @@
     .btn-danger { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.55); color: #fecaca; }
     .btn-small { padding: 7px 12px; font-size: 0.82rem; margin-top: 0; width: auto; border-radius: 10px; }
 
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab {
-      padding: 10px; border-radius: 10px; border: 1px solid rgba(168, 85, 247, 0.35);
-      background: rgba(255, 255, 255, 0.04); color: var(--muted); font-weight: 700; cursor: pointer;
+    .choice-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(9, 6, 22, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.42);
     }
-    .tab.active { background: linear-gradient(90deg, rgba(168, 85, 247, 0.35), rgba(34, 211, 238, 0.25)); color: #fff; border-color: var(--cyan); }
+    .choice-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 10px;
+      text-align: center;
+    }
 
     .rooms-box {
       margin-top: 14px; background: rgba(9, 6, 22, 0.72);
@@ -214,21 +222,38 @@
   <canvas id="confetti"></canvas>
 
   <main class="app">
-    <h1>⚡ QuizFamília Leite</h1>
+    <h1>⚡ QuizFamília Neon</h1>
     <p class="subtitle">Crie a sala com senha e desafie a família inteira!</p>
 
     <section id="screen-home" class="screen active">
-      <div class="tabs">
-        <button class="tab active" id="tab-create" onclick="switchTab('create')">Criar Sala</button>
-        <button class="tab" id="tab-join" onclick="switchTab('join')">Entrar na Sala</button>
-      </div>
-
       <label for="player-name">Seu Nome</label>
       <input id="player-name" type="text" placeholder="Ex: João, Tia Maria..." maxlength="20" />
 
-      <div id="panel-create">
+      <button class="btn btn-primary" type="button" onclick="abrirEscolhaSala()">🚀 Criar Sala</button>
+      <button class="btn btn-secondary" type="button" onclick="jogarSolo()">🎮 Testar Modo Solo</button>
+
+      <div id="room-choice-box" class="choice-box" style="display:none;">
+        <div class="choice-title">O que você quer fazer?</div>
+        <div class="row-2">
+          <button class="btn btn-primary" type="button" onclick="escolherCriarNovaSala()">➕ Criar uma sala</button>
+          <button class="btn btn-secondary" type="button" onclick="escolherSalaExistente()">🔑 Sala já criada</button>
+        </div>
+      </div>
+
+      <div id="panel-create" style="display:none;">
         <label for="room-theme">Escolha o Tema</label>
         <select id="room-theme"></select>
+
+        <div class="row-2">
+          <div>
+            <label for="room-q-count">Quantas perguntas</label>
+            <input id="room-q-count" type="number" min="1" max="50" value="8" />
+          </div>
+          <div>
+            <label for="room-time-sec">Tempo por pergunta (s)</label>
+            <input id="room-time-sec" type="number" min="5" max="180" value="40" />
+          </div>
+        </div>
 
         <label for="create-pass">Crie a Senha da Sala</label>
         <div class="pass-wrap">
@@ -236,8 +261,7 @@
           <button class="toggle-pass" type="button" onclick="togglePass('create-pass')" title="Mostrar/ocultar">👁</button>
         </div>
 
-        <button class="btn btn-primary" id="btn-create" onclick="criarSala()">🚀 Criar Sala</button>
-        <button class="btn btn-secondary" onclick="jogarSolo()">🎮 Testar Modo Solo</button>
+        <button class="btn btn-primary" id="btn-create" onclick="criarSala()">✅ Confirmar e Criar Sala</button>
 
         <div class="rooms-box" style="margin-top:16px; border-color:rgba(236,72,153,0.45);">
           <div class="rooms-header" style="color:var(--pink);">
@@ -475,9 +499,9 @@
       ]
     };
 
-    const TEMPO_PERGUNTA = 40;
+    const TEMPO_PERGUNTA_PADRAO = 40;
     const INTERVALO_AUTO_SEG = 5;
-    const PERGUNTAS_POR_PARTIDA = 8;
+    const PERGUNTAS_POR_PARTIDA_PADRAO = 8;
     const LETRAS = ["A", "B", "C", "D"];
     const LOCAL_ROOMS_KEY = "quizfamilia_salas_locais";
     const USED_Q_KEY = "quizfamilia_perguntas_usadas_v1";
@@ -493,9 +517,11 @@
       id: "p_" + Math.random().toString(36).slice(2, 9),
       name: "", isHost: false, isSolo: false,
       roomPassRaw: "", roomKey: "", theme: "Cultura Geral",
+      questionCount: PERGUNTAS_POR_PARTIDA_PADRAO,
+      questionTime: TEMPO_PERGUNTA_PADRAO,
       players: {}, questions: [], qIndex: 0, score: 0,
       answered: false, timer: null, autoAdvanceTimer: null,
-      autoCountdown: 0, timeLeft: TEMPO_PERGUNTA, matchRecorded: false,
+      autoCountdown: 0, timeLeft: TEMPO_PERGUNTA_PADRAO, matchRecorded: false,
       gameStopped: false
     };
 
@@ -514,7 +540,7 @@
 
       const senhaUrl = new URLSearchParams(window.location.search).get("senha");
       if (senhaUrl) {
-        switchTab("join");
+        escolherSalaExistente();
         document.getElementById("join-pass").value = senhaUrl;
       }
       atualizarContadorCustomQ();
@@ -523,6 +549,34 @@
       window.addEventListener("pagehide", encerrarSalaAoFechar);
       window.addEventListener("beforeunload", encerrarSalaAoFechar);
     })();
+
+    function obterConfigPartida() {
+      const qRaw = Number(document.getElementById("room-q-count")?.value || PERGUNTAS_POR_PARTIDA_PADRAO);
+      const tRaw = Number(document.getElementById("room-time-sec")?.value || TEMPO_PERGUNTA_PADRAO);
+      const questionCount = Math.max(1, Math.min(50, Number.isFinite(qRaw) ? qRaw : PERGUNTAS_POR_PARTIDA_PADRAO));
+      const questionTime = Math.max(5, Math.min(180, Number.isFinite(tRaw) ? tRaw : TEMPO_PERGUNTA_PADRAO));
+      return { questionCount, questionTime };
+    }
+
+    function abrirEscolhaSala() {
+      document.getElementById("home-error").textContent = "";
+      document.getElementById("room-choice-box").style.display = "block";
+    }
+
+    function escolherCriarNovaSala() {
+      document.getElementById("room-choice-box").style.display = "none";
+      document.getElementById("panel-create").style.display = "block";
+      document.getElementById("panel-join").style.display = "none";
+      document.getElementById("home-error").textContent = "";
+    }
+
+    function escolherSalaExistente() {
+      document.getElementById("room-choice-box").style.display = "none";
+      document.getElementById("panel-create").style.display = "none";
+      document.getElementById("panel-join").style.display = "block";
+      document.getElementById("home-error").textContent = "";
+      carregarSalasDisponiveis();
+    }
 
     // ==================== PERGUNTAS COM FOTO ====================
     function lerPerguntasPersonalizadas() {
@@ -621,7 +675,7 @@
       }
     }
 
-    function selecionarPerguntasSemRepetir(theme) {
+    function selecionarPerguntasSemRepetir(theme, totalDesejado = PERGUNTAS_POR_PARTIDA_PADRAO) {
       const banco = theme === "Família / Fotos"
         ? (lerPerguntasPersonalizadas().length ? lerPerguntasPersonalizadas() : BANCO_PERGUNTAS["Cultura Geral"])
         : (BANCO_PERGUNTAS[theme] || []);
@@ -634,12 +688,12 @@
         .map((item, idx) => ({ item, idx }))
         .filter(({ idx }) => !usadas.includes(idx));
 
-      if (disponiveis.length < PERGUNTAS_POR_PARTIDA && banco.length >= PERGUNTAS_POR_PARTIDA) {
+      if (disponiveis.length < totalDesejado && banco.length >= totalDesejado) {
         usadas = [];
         disponiveis = banco.map((item, idx) => ({ item, idx }));
       }
 
-      const escolhidas = embaralhar(disponiveis).slice(0, Math.min(PERGUNTAS_POR_PARTIDA, disponiveis.length));
+      const escolhidas = embaralhar(disponiveis).slice(0, Math.min(totalDesejado, disponiveis.length));
       usadasPorTema[theme] = [...new Set([...usadas, ...escolhidas.map(e => e.idx)])];
       try { localStorage.setItem(USED_Q_KEY, JSON.stringify(usadasPorTema)); } catch (e) {}
 
@@ -776,15 +830,6 @@
       if (id !== "screen-quiz") pararVoz();
       if (id === "screen-home") carregarRanking();
     }
-    function switchTab(tab) {
-      const isCreate = tab === "create";
-      document.getElementById("tab-create").classList.toggle("active", isCreate);
-      document.getElementById("tab-join").classList.toggle("active", !isCreate);
-      document.getElementById("panel-create").style.display = isCreate ? "block" : "none";
-      document.getElementById("panel-join").style.display = isCreate ? "none" : "block";
-      document.getElementById("home-error").textContent = "";
-      if (!isCreate) carregarSalasDisponiveis();
-    }
     function togglePass(id) {
       const el = document.getElementById(id);
       el.type = el.type === "password" ? "text" : "password";
@@ -887,7 +932,7 @@
       document.getElementById("player-count").textContent = arr.length === 1 ? "1 jogador na sala" : `${arr.length} jogadores na sala`;
       document.getElementById("btn-start-game").style.display = state.isHost ? "block" : "none";
       document.getElementById("lobby-wait-msg").textContent = state.isHost
-        ? (arr.length === 1 ? "Compartilhe o link e a senha acima ou comece sozinho." : "Todos prontos? Clique em Iniciar Partida!")
+        ? (arr.length === 1 ? `Compartilhe o link e a senha (${state.questionCount} perguntas • ${state.questionTime}s) ou comece sozinho.` : `Todos prontos? (${state.questionCount} perguntas • ${state.questionTime}s)`)
         : "Aguardando o anfitrião iniciar a partida...";
     }
 
@@ -939,9 +984,12 @@
       if (!name) { err.textContent = "Digite seu nome primeiro."; return; }
       if (key.length < 3) { err.textContent = "Crie uma senha com pelo menos 3 letras ou números."; return; }
 
+      const { questionCount, questionTime } = obterConfigPartida();
       state.name = name; state.isHost = true; state.isSolo = false; state.gameStopped = false;
       state.roomPassRaw = passRaw; state.roomKey = key;
       state.theme = document.getElementById("room-theme").value;
+      state.questionCount = questionCount;
+      state.questionTime = questionTime;
       state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true, answeredQ: -1 } };
 
       document.getElementById("lobby-theme").textContent = state.theme;
@@ -958,6 +1006,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               theme: state.theme, passRaw, status: "lobby", hostLeft: false,
+              questionCount, questionTime,
               currentQ: 0, players: state.players, questions: [], updatedAt: Date.now()
             })
           });
@@ -987,7 +1036,7 @@
           if (msg.type === "JOIN") {
             state.players[msg.player.id] = { ...msg.player, score: 0, isHost: false, answeredQ: -1 };
             renderLobbyPlayers();
-            broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
+            broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme, questionCount: state.questionCount, questionTime: state.questionTime });
           } else if (msg.type === "ANSWERED") {
             if (state.players[msg.id]) { state.players[msg.id].score = msg.score; state.players[msg.id].answeredQ = msg.qIndex; }
             broadcastPeer({ type: "PLAYERS_SYNC", players: state.players });
@@ -1023,6 +1072,8 @@
             return;
           }
           state.theme = data.theme;
+          state.questionCount = Number(data.questionCount) || PERGUNTAS_POR_PARTIDA_PADRAO;
+          state.questionTime = Number(data.questionTime) || TEMPO_PERGUNTA_PADRAO;
           state.players = data.players || {};
           state.players[state.id] = { id: state.id, name, score: 0, isHost: false, answeredQ: -1 };
           await fetch(`${dbUrl}/salas/${key}/players/${state.id}.json`, {
@@ -1065,9 +1116,18 @@
           showScreen("screen-lobby");
         });
         hostConn.on("data", (msg) => {
-          if (msg.type === "LOBBY_UPDATE") { state.players = msg.players; state.theme = msg.theme; document.getElementById("lobby-theme").textContent = state.theme; renderLobbyPlayers(); }
+          if (msg.type === "LOBBY_UPDATE") {
+            state.players = msg.players; state.theme = msg.theme;
+            if (msg.questionCount) state.questionCount = msg.questionCount;
+            if (msg.questionTime) state.questionTime = msg.questionTime;
+            document.getElementById("lobby-theme").textContent = state.theme; renderLobbyPlayers();
+          }
           else if (msg.type === "PLAYERS_SYNC") { state.players = msg.players; if (document.getElementById("screen-quiz").classList.contains("active")) renderLiveBoard(); if (document.getElementById("screen-podium").classList.contains("active")) renderPodium(); }
-          else if (msg.type === "START_GAME") { state.questions = msg.questions; iniciarQuizLocal(); }
+          else if (msg.type === "START_GAME") {
+            state.questions = msg.questions;
+            if (msg.questionTime) state.questionTime = msg.questionTime;
+            iniciarQuizLocal();
+          }
           else if (msg.type === "NEXT_Q") { sincronizarPerguntaConvidado(msg.qIndex); }
           else if (msg.type === "STOP_GAME") { encerrarPartidaPorParada(); }
           else if (msg.type === "ROOM_CLOSED") { expulsarPorSalaFechada(); }
@@ -1106,6 +1166,8 @@
           }
 
           state.players = data.players || {};
+          if (data.questionCount) state.questionCount = Number(data.questionCount);
+          if (data.questionTime) state.questionTime = Number(data.questionTime);
 
           if (document.getElementById("screen-lobby").classList.contains("active")) {
             renderLobbyPlayers();
@@ -1135,16 +1197,19 @@
     }
 
     function jogarSolo() {
+      const { questionCount, questionTime } = obterConfigPartida();
       state.name = document.getElementById("player-name").value.trim() || "Você";
       state.isHost = true; state.isSolo = true; state.gameStopped = false;
       state.theme = document.getElementById("room-theme").value;
+      state.questionCount = questionCount;
+      state.questionTime = questionTime;
       state.players = { [state.id]: { id: state.id, name: state.name, score: 0, isHost: true, answeredQ: -1 } };
-      state.questions = selecionarPerguntasSemRepetir(state.theme);
+      state.questions = selecionarPerguntasSemRepetir(state.theme, questionCount);
       iniciarQuizLocal(0);
     }
 
     async function iniciarPartidaHost() {
-      const perguntas = selecionarPerguntasSemRepetir(state.theme);
+      const perguntas = selecionarPerguntasSemRepetir(state.theme, state.questionCount);
       state.questions = perguntas;
       state.gameStopped = false;
       Object.values(state.players).forEach(p => { p.score = 0; p.answeredQ = -1; });
@@ -1152,10 +1217,14 @@
       if (useFirebase) {
         await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
           method: "PATCH", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "playing", currentQ: 0, questions: perguntas, players: state.players, updatedAt: Date.now() })
+          body: JSON.stringify({
+            status: "playing", currentQ: 0, questions: perguntas,
+            questionCount: state.questionCount, questionTime: state.questionTime,
+            players: state.players, updatedAt: Date.now()
+          })
         });
       } else {
-        broadcastPeer({ type: "START_GAME", questions: perguntas });
+        broadcastPeer({ type: "START_GAME", questions: perguntas, questionTime: state.questionTime });
       }
       iniciarQuizLocal(0);
     }
@@ -1239,7 +1308,7 @@
         box.appendChild(btn);
       });
 
-      state.timeLeft = TEMPO_PERGUNTA;
+      state.timeLeft = state.questionTime || TEMPO_PERGUNTA_PADRAO;
       atualizarTimer();
       state.timer = setInterval(() => {
         state.timeLeft--; atualizarTimer();
@@ -1249,7 +1318,8 @@
     }
 
     function atualizarTimer() {
-      document.getElementById("timer-fill").style.width = Math.max(0, (state.timeLeft / TEMPO_PERGUNTA) * 100) + "%";
+      const total = state.questionTime || TEMPO_PERGUNTA_PADRAO;
+      document.getElementById("timer-fill").style.width = Math.max(0, (state.timeLeft / total) * 100) + "%";
       document.getElementById("quiz-time-text").textContent = `${state.timeLeft}s`;
     }
 
