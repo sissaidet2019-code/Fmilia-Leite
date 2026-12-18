@@ -1,795 +1,1099 @@
-<!-- ... existing code ... -->
-          <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300 mb-1">Senha da Sala</span>
-          <div class="w-full py-4 px-3 rounded-2xl bg-black/40 border border-neon-cyan/35 animate-pulse-glow mb-3">
-            <div id="lobby-room-code" class="font-display font-black text-3xl sm:text-4xl tracking-wider text-white break-all select-all">-----</div>
-          </div>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizFamília Neon</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #070511;
+      --card: rgba(18, 12, 38, 0.88);
+      --border: rgba(168, 85, 247, 0.45);
+      --purple: #a855f7;
+      --cyan: #22d3ee;
+      --pink: #ec4899;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
-          <!-- Status em destaque da Sala (Carregando / Online) -->
-          <div id="lobby-status-badge" class="w-full mb-4 px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-2 transition-all">
-            <span id="lobby-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            <span id="lobby-status-text">⏳ Criando sala...</span>
-          </div>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
 
-          <!-- Aviso discreto do modo de conexão (Firebase vs PeerJS fallback) -->
-          <div id="lobby-mode-notice" class="hidden w-full mb-3 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-300 text-left leading-relaxed">
-          </div>
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(168, 85, 247, 0.25), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.22), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
 
-          <div class="w-full flex flex-col gap-2.5 mb-5">
-            <button id="btn-copy-password" onclick="copiarCodigo()" disabled class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-45 disabled:cursor-not-allowed border border-white/15 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-              <i class="ph-bold ph-copy text-neon-cyan text-lg"></i>
-              <span>Copiar Senha</span>
-            </button>
-            <button id="btn-share-whatsapp" onclick="compartilharWhatsApp()" disabled class="w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-45 disabled:cursor-not-allowed border border-emerald-400/40 text-emerald-200 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-              <i class="ph-fill ph-whatsapp-logo text-emerald-400 text-lg"></i>
-              <span>Enviar no WhatsApp</span>
-            </button>
-          </div>
-<!-- ... existing code ... -->
+    .app {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 0 35px rgba(168, 85, 247, 0.22), 0 0 15px rgba(34, 211, 238, 0.12);
+      backdrop-filter: blur(12px);
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 20px;
+    }
+
+    .screen { display: none; animation: fadeIn 0.25s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--cyan);
+      margin: 12px 0 6px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      background: rgba(9, 6, 22, 0.85);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+
+    .pass-wrap { position: relative; }
+    .pass-wrap input { padding-right: 46px; }
+    .toggle-pass {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--cyan);
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      color: #fff;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-whatsapp {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.35), rgba(34, 211, 238, 0.25));
+      color: #fff;
+      border-color: var(--cyan);
+    }
+
+    .status-badge {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      margin: 10px 0 14px;
+    }
+
+    .status-wait {
+      background: rgba(234, 179, 8, 0.15);
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      color: #fde047;
+    }
+
+    .status-online {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.6);
+      color: #86efac;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.25);
+    }
+
+    .status-error {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
+
+    .info-box {
+      background: rgba(9, 6, 22, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .info-box .pass-display {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      margin: 4px 0;
+    }
+
+    .player-list {
+      list-style: none;
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .host-tag {
+      font-size: 0.7rem;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .timer-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+      transition: width 0.25s linear;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 18px;
+      min-height: 58px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    .opt-btn.correct {
+      background: rgba(34, 197, 94, 0.28);
+      border-color: var(--green);
+      color: #dcfce7;
+    }
+
+    .opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: var(--red);
+      color: #fee2e2;
+    }
+
+    .podium-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 15px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      font-weight: 700;
+    }
+
+    .podium-item.first {
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.25), rgba(168, 85, 247, 0.25));
+      border-color: #facc15;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.88rem;
+      margin-top: 10px;
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <main class="app">
+    <h1>⚡ QuizFamília Neon</h1>
+    <p class="subtitle">Crie a sala com senha e desafie a família inteira!</p>
+
+    <!-- TELA INICIAL -->
+    <section id="screen-home" class="screen active">
+      <div class="tabs">
+        <button class="tab active" id="tab-create" onclick="switchTab('create')">Criar Sala</button>
+        <button class="tab" id="tab-join" onclick="switchTab('join')">Entrar na Sala</button>
+      </div>
+
+      <label for="player-name">Seu Nome</label>
+      <input id="player-name" type="text" placeholder="Ex: João, Tia Maria..." maxlength="20" />
+
+      <div id="panel-create">
+        <label for="room-theme">Escolha o Tema</label>
+        <select id="room-theme"></select>
+
+        <label for="create-pass">Crie a Senha da Sala</label>
+        <div class="pass-wrap">
+          <input id="create-pass" type="text" placeholder="Ex: familia2026" maxlength="20" />
+          <button class="toggle-pass" type="button" onclick="togglePass('create-pass')" title="Mostrar/ocultar">👁</button>
+        </div>
+
+        <button class="btn btn-primary" id="btn-create" onclick="criarSala()">🚀 Criar Sala</button>
+        <button class="btn btn-secondary" onclick="jogarSolo()">🎮 Testar Modo Solo</button>
+      </div>
+
+      <div id="panel-join" style="display:none;">
+        <label for="join-pass">Senha da Sala</label>
+        <div class="pass-wrap">
+          <input id="join-pass" type="text" placeholder="Digite a senha do anfitrião" maxlength="20" />
+          <button class="toggle-pass" type="button" onclick="togglePass('join-pass')" title="Mostrar/ocultar">👁</button>
+        </div>
+
+        <button class="btn btn-primary" id="btn-join" onclick="entrarSala()">🔑 Entrar na Sala</button>
+      </div>
+
+      <div class="error-msg" id="home-error"></div>
+      <p class="hint" id="mode-hint"></p>
+    </section>
+
+    <!-- LOBBY / SALA DE ESPERA -->
+    <section id="screen-lobby" class="screen">
+      <div class="status-badge status-wait" id="lobby-status">⏳ Criando sala...</div>
+
+      <div class="info-box">
+        <div style="font-size:0.85rem; color:var(--muted);">Tema: <strong id="lobby-theme" style="color:#fff;"></strong></div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:8px;">SENHA DA SALA</div>
+        <div class="pass-display" id="lobby-pass">---</div>
+      </div>
+
+      <div class="row-2" id="share-buttons">
+        <button class="btn btn-secondary" id="btn-copy" onclick="copiarSenha()" disabled>📋 Copiar Senha</button>
+        <button class="btn btn-whatsapp" id="btn-wpp" onclick="enviarWhatsApp()" disabled>📲 WhatsApp</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+        <span style="color:var(--cyan); font-weight:700; font-size:0.9rem;">Jogadores</span>
+        <span id="player-count" style="color:var(--muted); font-size:0.85rem;">1 jogador na sala</span>
+      </div>
+
+      <ul class="player-list" id="lobby-players"></ul>
+
+      <button class="btn btn-primary" id="btn-start-game" style="display:none;" onclick="iniciarPartidaHost()">▶️ Iniciar Partida</button>
+      <p class="hint" id="lobby-wait-msg"></p>
+      <button class="btn btn-danger" onclick="sairSala()">🚪 Sair da Sala</button>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-top">
+        <span id="quiz-progress">Pergunta 1/10</span>
+        <span id="quiz-score" style="color:var(--cyan); font-weight:700;">0 pts</span>
+      </div>
+      <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+      <div class="question-text" id="question-text"></div>
+      <div class="options" id="options-box"></div>
+      <p class="hint" id="quiz-feedback"></p>
+    </section>
+
+    <!-- PÓDIO -->
+    <section id="screen-podium" class="screen">
+      <h2 style="text-align:center; margin-bottom:14px; color:var(--cyan);">🏆 Placar Final</h2>
+      <div id="podium-list"></div>
+      <button class="btn btn-primary" id="btn-replay" onclick="voltarAoLobby()">🔄 Jogar Novamente (Voltar ao Lobby)</button>
+      <button class="btn btn-danger" onclick="sairSala()">🚪 Sair da Sala</button>
+    </section>
+  </main>
+
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO DO FIREBASE REALTIME DATABASE (RECOMENDADO PARA WI-FI / 4G / 5G)
+    // CONFIGURAÇÃO OPCIONAL DO FIREBASE (RECOMENDADO PARA 4G / 5G / WI-FI DIFERENTES)
+    // Cole a URL do seu Firebase Realtime Database abaixo (ex: "https://seu-projeto-default-rtdb.firebaseio.com")
+    // Deixe vazio "" para usar o modo PeerJS automático (com reconexão 3x).
     // =========================================================================
-    // Para funcionar em qualquer rede sem depender de P2P/Wi-Fi igual:
-    // 1. Acesse https://console.firebase.google.com/ e crie um projeto gratuito.
-    // 2. Vá em "Realtime Database" -> "Criar banco de dados" (modo de teste).
-    // 3. Cole a URL do seu banco abaixo (ex: "https://seu-projeto-default-rtdb.firebaseio.com").
-    // Enquanto estiver vazio, o jogo usa PeerJS automaticamente com reconexão (3x).
     const FIREBASE_CONFIG = {
-      databaseURL: '' // <-- COLE AQUI A URL DO SEU FIREBASE REALTIME DATABASE
+      databaseURL: ""
     };
 
-    const USA_FIREBASE = Boolean(
-      FIREBASE_CONFIG.databaseURL &&
-      FIREBASE_CONFIG.databaseURL.trim().startsWith('https://')
-    );
+    const BANCO_PERGUNTAS = {
+      "Cultura Geral": [
+        { q: "Qual é o maior planeta do Sistema Solar?", opts: ["Saturno", "Júpiter", "Netuno", "Terra"], a: 1 },
+        { q: "Em que ano o homem pisou na Lua pela primeira vez?", opts: ["1965", "1969", "1972", "1959"], a: 1 },
+        { q: "Qual é a capital da Austrália?", opts: ["Sydney", "Melbourne", "Camberra", "Perth"], a: 2 },
+        { q: "Quantos lados tem um hexágono?", opts: ["5", "6", "7", "8"], a: 1 },
+        { q: "Quem pintou a Mona Lisa?", opts: ["Van Gogh", "Picasso", "Leonardo da Vinci", "Michelangelo"], a: 2 },
+        { q: "Qual é o elemento químico representado por 'O'?", opts: ["Ouro", "Oxigênio", "Ósmio", "Ozônio"], a: 1 },
+        { q: "Qual é o oceano mais profundo do mundo?", opts: ["Atlântico", "Índico", "Pacífico", "Ártico"], a: 2 },
+        { q: "Quantos dias tem um ano bissexto?", opts: ["364", "365", "366", "367"], a: 2 }
+      ],
+      "Filmes e Séries": [
+        { q: "Qual filme tem a frase 'Ao infinito e além!'?", opts: ["Shrek", "Toy Story", "Carros", "Monstros S.A."], a: 1 },
+        { q: "Em 'O Rei Leão', qual é o nome do pai de Simba?", opts: ["Scar", "Mufasa", "Timão", "Rafiki"], a: 1 },
+        { q: "Qual série é famosa pelos tronos e dragões?", opts: ["Vikings", "The Witcher", "Game of Thrones", "Lost"], a: 2 },
+        { q: "Quem é o vilão principal de Harry Potter?", opts: ["Dumbledore", "Voldemort", "Snape", "Hagrid"], a: 1 },
+        { q: "Em 'Friends', qual é o nome da cafeteria?", opts: ["Central Perk", "Coffee Shop", "NYC Brew", "Starbeans"], a: 0 },
+        { q: "Qual super-herói usa um escudo de vibranium?", opts: ["Homem de Ferro", "Thor", "Capitão América", "Hulk"], a: 2 },
+        { q: "Qual animação brasileira se passa no Rio de Janeiro?", opts: ["Rio", "Madagascar", "Up", "Zootopia"], a: 0 },
+        { q: "Qual personagem mora em um abacaxi no fundo do mar?", opts: ["Patrick", "Bob Esponja", "Nemo", "Dory"], a: 1 }
+      ],
+      "Música Brasileira": [
+        { q: "Quem é conhecido como o 'Rei' da música brasileira?", opts: ["Roberto Carlos", "Gilberto Gil", "Caetano Veloso", "Djavan"], a: 0 },
+        { q: "Qual ritmo nasceu no Nordeste e tem Luiz Gonzaga como símbolo?", opts: ["Samba", "Forró", "Bossa Nova", "Funk"], a: 1 },
+        { q: "De quem é o sucesso 'Evidências'?", opts: ["Zezé Di Camargo & Luciano", "Chitãozinho & Xororó", "Bruno & Marrone", "Leonardo"], a: 1 },
+        { q: "Quem canta 'Garota de Ipanema'?", opts: ["Tom Jobim & Vinícius", "Raul Seixas", "Legião Urbana", "Ivete Sangalo"], a: 0 },
+        { q: "Qual banda liderada por Renato Russo fez história no rock?", opts: ["Paralamas", "Titãs", "Legião Urbana", "Skank"], a: 2 },
+        { q: "Quem é a voz de 'Tempo Perdido'?", opts: ["Cazuza", "Renato Russo", "Chorão", "Pitty"], a: 1 },
+        { q: "Qual instrumento é marca registrada do samba?", opts: ["Cavaquinho", "Gaita", "Saxofone", "Harpa"], a: 0 },
+        { q: "Quem é chamada de 'Rainha da Sofrência'?", opts: ["Anitta", "Marília Mendonça", "Maiara", "Ivete"], a: 1 }
+      ],
+      "Geografia": [
+        { q: "Qual é o maior país da América do Sul?", opts: ["Argentina", "Peru", "Brasil", "Colômbia"], a: 2 },
+        { q: "Em qual estado fica a cidade de Mossoró?", opts: ["Ceará", "Paraíba", "Rio Grande do Norte", "Pernambuco"], a: 2 },
+        { q: "Qual é o rio mais extenso do Brasil?", opts: ["São Francisco", "Paraná", "Amazonas", "Tocantins"], a: 2 },
+        { q: "Qual é o menor país do mundo?", opts: ["Mônaco", "Vaticano", "Malta", "San Marino"], a: 1 },
+        { q: "Em que continente fica o Egito?", opts: ["Ásia", "Europa", "África", "Oceania"], a: 2 },
+        { q: "Qual estado brasileiro tem como capital Salvador?", opts: ["Bahia", "Alagoas", "Sergipe", "Maranhão"], a: 0 },
+        { q: "Qual país tem formato de bota?", opts: ["Espanha", "Grécia", "Itália", "Portugal"], a: 2 },
+        { q: "Qual é a capital do Japão?", opts: ["Seul", "Pequim", "Tóquio", "Bangkok"], a: 2 }
+      ],
+      "Esportes": [
+        { q: "Quantos jogadores de cada time entram em campo no futebol?", opts: ["9", "10", "11", "12"], a: 2 },
+        { q: "Quantas Copas do Mundo o Brasil já venceu?", opts: ["4", "5", "6", "3"], a: 1 },
+        { q: "Qual esporte usa uma cesta e uma bola laranja?", opts: ["Vôlei", "Basquete", "Handebol", "Beisebol"], a: 1 },
+        { q: "Em qual esporte brilhou Ayrton Senna?", opts: ["Fórmula 1", "MotoGP", "Tênis", "Natação"], a: 0 },
+        { q: "Quantos sets são necessários para vencer no vôlei (jogo normal)?", opts: ["2", "3", "4", "5"], a: 1 },
+        { q: "Qual é a cor da faixa máxima no judô tradicional?", opts: ["Azul", "Preta", "Marrom", "Verde"], a: 1 },
+        { q: "Qual país sediou as Olimpíadas de 2016?", opts: ["Japão", "França", "Brasil", "China"], a: 2 },
+        { q: "Quem é conhecido como o Rei do Futebol?", opts: ["Maradona", "Zico", "Pelé", "Messi"], a: 2 }
+      ]
+    };
 
-    // =========================================================================
-    // BANCO DE PERGUNTAS (7 Temas × 15 Perguntas cada = 105 Perguntas em PT-BR)
-    // =========================================================================
-<!-- ... existing code ... -->
-    let peer = null;
-    let hostConn = null;        // Conexão do Guest com o Host
-    let guestConns = {};        // Conexões do Host com os Guests: { peerId: conn }
-    let fbEventSource = null;   // Stream SSE do Firebase Realtime Database
-    let fbPollInterval = null;  // Polling de segurança para redes móveis
-    let joinRetryCount = 0;     // Contador de tentativas automáticas (até 3x)
-    const MAX_JOIN_RETRIES = 3;
+    const TEMPO_PERGUNTA = 15;
+    let useFirebase = Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith("http"));
+    let dbUrl = useFirebase ? FIREBASE_CONFIG.databaseURL.replace(/\/$/, "") : "";
 
-    const state = {
+    let state = {
+      id: "p_" + Math.random().toString(36).slice(2, 9),
+      name: "",
       isHost: false,
       isSolo: false,
-      roomOnline: false,
-      roomCode: '',
-      roomKey: '',
-      myId: '',
-      myName: '',
-      themeId: 'familia',
-      totalRounds: 10,
-      timePerQuestion: 20,
-      players: [],              // [{ id, name, score, isHost, answered }]
-      questions: [],            // Perguntas sorteadas para a partida
-      currentRound: 0,          // 0-indexed
-      myAnswered: false,
-      selectedOption: null,
-      timerInterval: null,
-      timeLeft: 20,
-      questionStartTime: 0,
-      revealTimeout: null,
-      currentCorrectIndex: 0
+      roomPassRaw: "",
+      roomKey: "",
+      theme: "Cultura Geral",
+      players: {},
+      questions: [],
+      qIndex: 0,
+      score: 0,
+      answered: false,
+      timer: null,
+      timeLeft: TEMPO_PERGUNTA
     };
 
-    // =========================================================================
-    // SISTEMA DE NOTIFICAÇÕES (TOAST)
-    // =========================================================================
-    function toast(mensagem, tipo = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const cores = {
-        success: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100',
-        error: 'bg-rose-500/20 border-rose-400/50 text-rose-100',
-        warning: 'bg-amber-500/20 border-amber-400/50 text-amber-100',
-        info: 'bg-cyan-500/20 border-cyan-400/50 text-cyan-100'
-      };
-      const icones = {
-        success: 'ph-check-circle text-emerald-400',
-        error: 'ph-warning-circle text-rose-400',
-        warning: 'ph-warning text-amber-400',
-        info: 'ph-info text-cyan-400'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-2xl text-xs sm:text-sm font-semibold animate-view ${cores[tipo] || cores.info}`;
-      el.innerHTML = `<i class="ph-fill ${icones[tipo] || icones.info} text-lg shrink-0"></i><span>${mensagem}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-8px)';
-        el.style.transition = 'all 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 3600);
-    }
+    let peer = null;
+    let conns = {};
+    let hostConn = null;
+    let pollInterval = null;
 
-    // =========================================================================
-    // HELPERS DO FIREBASE REALTIME DATABASE (VIA REST + SSE)
-    // =========================================================================
-    function fbUrl(path) {
-      const base = FIREBASE_CONFIG.databaseURL.trim().replace(/\/+$/, '');
-      return `${base}/quizfamilia/${path}.json`;
-    }
-
-    async function fbSet(path, data) {
-      const res = await fetch(fbUrl(path), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
+    // Inicializa temas e lê ?senha= da URL
+    (function init() {
+      const sel = document.getElementById("room-theme");
+      Object.keys(BANCO_PERGUNTAS).forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+
+      document.getElementById("mode-hint").textContent = useFirebase
+        ? "☁️ Modo Nuvem Firebase ativo (funciona em qualquer Wi-Fi, 4G ou 5G)."
+        : "🌐 Modo PeerJS ativo com reconexão automática. Para 100% de estabilidade entre redes diferentes, preencha FIREBASE_CONFIG no código.";
+
+      const params = new URLSearchParams(window.location.search);
+      const senhaUrl = params.get("senha");
+      if (senhaUrl) {
+        switchTab("join");
+        document.getElementById("join-pass").value = senhaUrl;
+      }
+    })();
+
+    function normalizarSenha(s) {
+      return (s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toLowerCase();
     }
 
-    async function fbPatch(path, data) {
-      const res = await fetch(fbUrl(path), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function switchTab(tab) {
+      const isCreate = tab === "create";
+      document.getElementById("tab-create").classList.toggle("active", isCreate);
+      document.getElementById("tab-join").classList.toggle("active", !isCreate);
+      document.getElementById("panel-create").style.display = isCreate ? "block" : "none";
+      document.getElementById("panel-join").style.display = isCreate ? "none" : "block";
+      document.getElementById("home-error").textContent = "";
+    }
+
+    function togglePass(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === "password" ? "text" : "password";
+    }
+
+    function setLobbyOnline(online, text) {
+      const st = document.getElementById("lobby-status");
+      const btnCopy = document.getElementById("btn-copy");
+      const btnWpp = document.getElementById("btn-wpp");
+      st.className = "status-badge " + (online ? "status-online" : "status-wait");
+      st.textContent = text || (online ? "🟢 SALA ONLINE — Pronta para enviar para a família!" : "⏳ Criando sala...");
+      btnCopy.disabled = !online;
+      btnWpp.disabled = !online;
+    }
+
+    function renderLobbyPlayers() {
+      const list = document.getElementById("lobby-players");
+      list.innerHTML = "";
+      const arr = Object.values(state.players);
+      arr.forEach(p => {
+        const li = document.createElement("li");
+        li.className = "player-item";
+        li.innerHTML = `<span>${escapeHtml(p.name)}</span>${p.isHost ? '<span class="host-tag">HOST</span>' : ''}`;
+        list.appendChild(li);
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+      document.getElementById("player-count").textContent =
+        arr.length === 1 ? "1 jogador na sala" : `${arr.length} jogadores na sala`;
+
+      document.getElementById("btn-start-game").style.display = state.isHost ? "block" : "none";
+      document.getElementById("lobby-wait-msg").textContent = state.isHost
+        ? (arr.length === 1 ? "Você já pode enviar a senha ou começar sozinho quando quiser." : "Todos prontos? Clique em Iniciar Partida!")
+        : "Aguardando o anfitrião iniciar a partida...";
     }
 
-    async function fbGet(path) {
-      const res = await fetch(fbUrl(path));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    function fbSubscribe(roomKey, onSnapshot) {
-      if (fbEventSource) {
-        try { fbEventSource.close(); } catch (e) {}
-        fbEventSource = null;
+    function embaralhar(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
       }
-      clearInterval(fbPollInterval);
+      return copy;
+    }
 
-      // Leitura em tempo real via Server-Sent Events (SSE)
-      try {
-        fbEventSource = new EventSource(fbUrl(`rooms/${roomKey}`));
-        fbEventSource.addEventListener('put', async () => {
-          try {
-            const snap = await fbGet(`rooms/${roomKey}`);
-            if (snap) onSnapshot(snap);
-          } catch (e) {}
-        });
-        fbEventSource.addEventListener('patch', async () => {
-          try {
-            const snap = await fbGet(`rooms/${roomKey}`);
-            if (snap) onSnapshot(snap);
-          } catch (e) {}
-        });
-      } catch (e) {
-        // Caso o navegador bloqueie SSE, o polling abaixo garante a sincronização
-      }
+    // ==================== CRIAR SALA ====================
+    async function criarSala() {
+      const name = document.getElementById("player-name").value.trim();
+      const passRaw = document.getElementById("create-pass").value.trim();
+      const key = normalizarSenha(passRaw);
+      const err = document.getElementById("home-error");
+      err.textContent = "";
 
-      // Polling leve de garantia para redes móveis (4G/5G)
-      fbPollInterval = setInterval(async () => {
+      if (!name) { err.textContent = "Digite seu nome primeiro."; return; }
+      if (key.length < 3) { err.textContent = "Crie uma senha com pelo menos 3 letras ou números."; return; }
+
+      state.name = name;
+      state.isHost = true;
+      state.isSolo = false;
+      state.roomPassRaw = passRaw;
+      state.roomKey = key;
+      state.theme = document.getElementById("room-theme").value;
+      state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true } };
+
+      document.getElementById("lobby-theme").textContent = state.theme;
+      document.getElementById("lobby-pass").textContent = passRaw;
+      setLobbyOnline(false, "⏳ Criando sala...");
+      renderLobbyPlayers();
+      showScreen("screen-lobby");
+
+      if (useFirebase) {
         try {
-          const snap = await fbGet(`rooms/${roomKey}`);
-          if (snap) onSnapshot(snap);
+          const roomData = {
+            theme: state.theme,
+            passRaw,
+            status: "lobby",
+            players: state.players,
+            questions: [],
+            updatedAt: Date.now()
+          };
+          const res = await fetch(`${dbUrl}/salas/${key}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(roomData)
+          });
+          if (!res.ok) throw new Error("Falha ao salvar no Firebase");
+          setLobbyOnline(true);
+          iniciarPollingFirebase();
+        } catch (e) {
+          setLobbyOnline(false, "Erro ao conectar no Firebase. Verifique a URL.");
+          document.getElementById("lobby-status").className = "status-badge status-error";
+        }
+      } else {
+        iniciarHostPeerJS(key);
+      }
+    }
+
+    function iniciarHostPeerJS(key) {
+      limparRede();
+      const peerId = `quizfamilia-sala-${key}`;
+      peer = new Peer(peerId, {
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        }
+      });
+
+      peer.on("open", () => {
+        setLobbyOnline(true);
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "unavailable-id") {
+          setLobbyOnline(false, "❌ Essa senha já está em uso! Volte e escolha outra.");
+        } else {
+          setLobbyOnline(false, `❌ Erro na rede (${err.type}). Tente novamente.`);
+        }
+        document.getElementById("lobby-status").className = "status-badge status-error";
+      });
+
+      peer.on("connection", (conn) => {
+        conn.on("open", () => {
+          conns[conn.peer] = conn;
+        });
+        conn.on("data", (msg) => {
+          if (msg.type === "JOIN") {
+            state.players[msg.player.id] = { ...msg.player, score: 0, isHost: false };
+            renderLobbyPlayers();
+            broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
+          } else if (msg.type === "SCORE") {
+            if (state.players[msg.id]) state.players[msg.id].score = msg.score;
+            broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
+            renderPodium();
+          }
+        });
+        conn.on("close", () => {
+          delete conns[conn.peer];
+        });
+      });
+    }
+
+    function broadcastPeer(msg) {
+      Object.values(conns).forEach(c => {
+        if (c.open) c.send(msg);
+      });
+    }
+
+    // ==================== ENTRAR NA SALA ====================
+    async function entrarSala() {
+      const name = document.getElementById("player-name").value.trim();
+      const passRaw = document.getElementById("join-pass").value.trim();
+      const key = normalizarSenha(passRaw);
+      const err = document.getElementById("home-error");
+      err.textContent = "";
+
+      if (!name) { err.textContent = "Digite seu nome primeiro."; return; }
+      if (key.length < 3) { err.textContent = "Digite a senha correta da sala."; return; }
+
+      state.name = name;
+      state.isHost = false;
+      state.isSolo = false;
+      state.roomPassRaw = passRaw;
+      state.roomKey = key;
+
+      if (useFirebase) {
+        err.textContent = "Conectando...";
+        try {
+          const res = await fetch(`${dbUrl}/salas/${key}.json`);
+          const data = await res.json();
+          if (!data) {
+            err.textContent = "Sala não encontrada! Confira a senha e peça ao anfitrião para ver se está 🟢 Sala Online.";
+            return;
+          }
+          state.theme = data.theme;
+          state.players = data.players || {};
+          state.players[state.id] = { id: state.id, name, score: 0, isHost: false };
+          await fetch(`${dbUrl}/salas/${key}/players/${state.id}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(state.players[state.id])
+          });
+          document.getElementById("lobby-theme").textContent = state.theme;
+          document.getElementById("lobby-pass").textContent = passRaw;
+          setLobbyOnline(true, "🟢 Conectado à sala!");
+          renderLobbyPlayers();
+          showScreen("screen-lobby");
+          iniciarPollingFirebase();
+        } catch (e) {
+          err.textContent = "Erro ao conectar na nuvem. Verifique sua internet.";
+        }
+      } else {
+        conectarPeerComTentativas(key, 1, 3);
+      }
+    }
+
+    function conectarPeerComTentativas(key, tentativa, maxTentativas) {
+      const err = document.getElementById("home-error");
+      const btn = document.getElementById("btn-join");
+      btn.disabled = true;
+      err.textContent = `Tentando conectar... (${tentativa}/${maxTentativas})`;
+
+      limparRede();
+      peer = new Peer({
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        }
+      });
+
+      let conectado = false;
+
+      peer.on("open", () => {
+        hostConn = peer.connect(`quizfamilia-sala-${key}`, { reliable: true });
+
+        const timeout = setTimeout(() => {
+          if (!conectado) {
+            if (tentativa < maxTentativas) {
+              conectarPeerComTentativas(key, tentativa + 1, maxTentativas);
+            } else {
+              btn.disabled = false;
+              err.textContent = "Sala não encontrada! Confira se o anfitrião está com a sala 🟢 ONLINE (e, em redes diferentes, configure o Firebase).";
+              limparRede();
+            }
+          }
+        }, 4000);
+
+        hostConn.on("open", () => {
+          conectado = true;
+          clearTimeout(timeout);
+          btn.disabled = false;
+          err.textContent = "";
+          hostConn.send({ type: "JOIN", player: { id: state.id, name: state.name } });
+          document.getElementById("lobby-pass").textContent = state.roomPassRaw;
+          setLobbyOnline(true, "🟢 Conectado à sala!");
+          showScreen("screen-lobby");
+        });
+
+        hostConn.on("data", (msg) => {
+          if (msg.type === "LOBBY_UPDATE") {
+            state.players = msg.players;
+            state.theme = msg.theme;
+            document.getElementById("lobby-theme").textContent = state.theme;
+            renderLobbyPlayers();
+            if (document.getElementById("screen-podium").classList.contains("active")) {
+              renderPodium();
+            }
+          } else if (msg.type === "START_GAME") {
+            state.questions = msg.questions;
+            iniciarQuizLocal();
+          } else if (msg.type === "BACK_TO_LOBBY") {
+            renderLobbyPlayers();
+            showScreen("screen-lobby");
+          }
+        });
+      });
+
+      peer.on("error", () => {
+        if (!conectado && tentativa < maxTentativas) {
+          conectarPeerComTentativas(key, tentativa + 1, maxTentativas);
+        } else if (!conectado) {
+          btn.disabled = false;
+          err.textContent = "Sala não encontrada ou senha incorreta.";
+        }
+      });
+    }
+
+    function iniciarPollingFirebase() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${dbUrl}/salas/${state.roomKey}.json`);
+          const data = await res.json();
+          if (!data) return;
+          state.players = data.players || {};
+          if (document.getElementById("screen-lobby").classList.contains("active")) {
+            renderLobbyPlayers();
+            if (data.status === "playing" && !state.isHost && data.questions?.length) {
+              state.questions = data.questions;
+              iniciarQuizLocal();
+            }
+          } else if (document.getElementById("screen-podium").classList.contains("active")) {
+            renderPodium();
+            if (data.status === "lobby" && !state.isHost) {
+              renderLobbyPlayers();
+              showScreen("screen-lobby");
+            }
+          }
         } catch (e) {}
       }, 1500);
     }
 
-    function atualizarStatusSalaUI(online, textoCustom = '') {
-      state.roomOnline = online;
-      const badge = document.getElementById('lobby-status-badge');
-      const dot = document.getElementById('lobby-status-dot');
-      const text = document.getElementById('lobby-status-text');
-      const btnCopy = document.getElementById('btn-copy-password');
-      const btnWhats = document.getElementById('btn-share-whatsapp');
-      const notice = document.getElementById('lobby-mode-notice');
-
-      if (!badge || !dot || !text) return;
-
-      if (online) {
-        badge.className = 'w-full mb-4 px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center justify-center gap-2 transition-all';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0';
-        text.textContent = textoCustom || '🟢 SALA ONLINE — Pronta para enviar para a família!';
-        if (btnCopy) btnCopy.disabled = false;
-        if (btnWhats) btnWhats.disabled = false;
-      } else {
-        badge.className = 'w-full mb-4 px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-2 transition-all';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
-        text.textContent = textoCustom || '⏳ Criando sala...';
-        if (btnCopy) btnCopy.disabled = true;
-        if (btnWhats) btnWhats.disabled = true;
-      }
-
-      if (notice) {
-        if (!USA_FIREBASE && !state.isSolo) {
-          notice.classList.remove('hidden');
-          notice.innerHTML = `<i class="ph-bold ph-info text-cyan-300 mr-1"></i>Modo P2P (PeerJS). Para conectar entre qualquer Wi-Fi/4G/5G sem falhas, cole a URL do seu Firebase em <code class="text-cyan-200">FIREBASE_CONFIG</code> no código.`;
-        } else {
-          notice.classList.add('hidden');
-        }
-      }
-    }
-<!-- ... existing code ... -->
-    function destruirConexoes() {
-      clearInterval(state.timerInterval);
-      clearTimeout(state.revealTimeout);
-      clearInterval(fbPollInterval);
-      if (fbEventSource) { try { fbEventSource.close(); } catch(e){} fbEventSource = null; }
-      if (hostConn) { try { hostConn.close(); } catch(e){} hostConn = null; }
-      Object.values(guestConns).forEach(c => { try { c.close(); } catch(e){} });
-      guestConns = {};
-      if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-    }
-
-    function voltarInicio() {
-      destruirConexoes();
-      state.isHost = false;
-      state.isSolo = false;
-      state.roomOnline = false;
-      state.roomCode = '';
-      state.roomKey = '';
-      state.players = [];
-      mostrarView('view-home');
-    }
-
-    function iniciarModoSolo() {
-      destruirConexoes();
-      const nome = obterNomeJogador('player-name');
+    // ==================== MODO SOLO ====================
+    function jogarSolo() {
+      const name = document.getElementById("player-name").value.trim() || "Você";
+      state.name = name;
       state.isHost = true;
       state.isSolo = true;
-      state.roomOnline = true;
-      state.roomCode = 'SOLO';
-      state.myId = 'solo-player';
-      state.themeId = 'familia';
-      state.totalRounds = 10;
-      state.timePerQuestion = 20;
-      state.players = [{ id: state.myId, name: nome, score: 0, isHost: true, answered: false }];
-      iniciarPartidaHost();
+      state.theme = document.getElementById("room-theme").value;
+      state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true } };
+      state.questions = embaralhar(BANCO_PERGUNTAS[state.theme]);
+      iniciarQuizLocal();
     }
-<!-- ... existing code ... -->
-    // =========================================================================
-    // FLUXO HOST (CRIAR SALA: FIREBASE REALTIME DB OU FALLBACK PEERJS)
-    // =========================================================================
-    async function criarSalaHost() {
-      obterNomeJogador('player-name');
 
-      const rawPassword = (document.getElementById('create-password-input').value || '').trim();
-      const normalizedPassword = normalizarSenha(rawPassword);
+    // ==================== PARTIDA ====================
+    async function iniciarPartidaHost() {
+      const perguntas = embaralhar(BANCO_PERGUNTAS[state.theme]);
+      state.questions = perguntas;
+      Object.values(state.players).forEach(p => p.score = 0);
 
-      if (normalizedPassword.length < 3) {
-        toast('Digite uma senha válida com pelo menos 3 letras ou números (sem espaços).', 'warning');
-        document.getElementById('create-password-input').focus();
-        return;
-      }
-
-      destruirConexoes();
-
-      const btn = document.getElementById('btn-confirm-create');
-      btn.disabled = true;
-      btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-xl"></i><span>⏳ Criando sala...</span>`;
-
-      state.isHost = true;
-      state.isSolo = false;
-      state.roomCode = rawPassword;
-      state.roomKey = normalizedPassword;
-
-      // Bloqueia compartilhamento e já abre lobby em estado "Criando sala..."
-      atualizarStatusSalaUI(false, '⏳ Criando sala...');
-
-      if (USA_FIREBASE) {
-        const myId = 'host-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-        state.myId = myId;
-        state.players = [{ id: myId, name: state.myName, score: 0, isHost: true, answered: false }];
-
-        const roomData = {
-          roomCode: rawPassword,
-          roomKey: normalizedPassword,
-          themeId: state.themeId,
-          themeName: getTemaNome(state.themeId),
-          totalRounds: state.totalRounds,
-          timePerQuestion: state.timePerQuestion,
-          status: 'lobby',
-          currentRound: 0,
-          correctIndex: -1,
-          updatedAt: Date.now(),
-          players: {
-            [myId]: { id: myId, name: state.myName, score: 0, isHost: true, answered: false }
-          }
-        };
-
-        try {
-          await fbSet(`rooms/${normalizedPassword}`, roomData);
-          btn.disabled = false;
-          btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
-
-          atualizarLobbyUI();
-          atualizarStatusSalaUI(true, '🟢 SALA ONLINE — Pronta para enviar para a família!');
-          mostrarView('view-lobby');
-          toast(`Sala "${rawPassword}" online na nuvem!`, 'success');
-
-          fbSubscribe(normalizedPassword, (snap) => {
-            sincronizarFirebaseNoHost(snap);
-          });
-        } catch (err) {
-          btn.disabled = false;
-          btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
-          toast('Erro ao conectar no Firebase. Verifique a URL em FIREBASE_CONFIG e as regras do banco.', 'error');
-        }
-        return;
-      }
-
-      // FALLBACK AUTOMÁTICO: PeerJS
-      const peerId = PEER_PREFIX + normalizedPassword;
-      try {
-        peer = new Peer(peerId, PEER_CONFIG);
-      } catch (err) {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
-        toast('Erro ao iniciar conexão PeerJS. Verifique sua internet.', 'error');
-        return;
-      }
-
-      peer.on('open', (id) => {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
-
-        state.myId = id;
-        state.players = [{ id, name: state.myName, score: 0, isHost: true, answered: false }];
-
-        atualizarLobbyUI();
-        atualizarStatusSalaUI(true, '🟢 SALA ONLINE — Pronta para enviar para a família!');
-        mostrarView('view-lobby');
-        toast(`Sala criada com a senha "${rawPassword}"! Compartilhe com a família.`, 'success');
-      });
-
-      peer.on('connection', (conn) => {
-        conn.on('open', () => {
-          guestConns[conn.peer] = conn;
+      if (useFirebase) {
+        await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "playing", questions: perguntas, players: state.players })
         });
-
-        conn.on('data', (data) => {
-          processarMensagemNoHost(conn.peer, data);
-        });
-
-        conn.on('close', () => {
-          delete guestConns[conn.peer];
-          state.players = state.players.filter(p => p.id !== conn.peer);
-          broadcastLobby();
-          atualizarLobbyUI();
-          atualizarAvataresResponderam();
-        });
-
-        conn.on('error', () => {
-          delete guestConns[conn.peer];
-        });
-      });
-
-      peer.on('error', (err) => {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
-        if (err.type === 'unavailable-id') {
-          toast('Essa senha já está em uso por outra sala! Escolha uma senha diferente.', 'error');
-          document.getElementById('create-password-input').focus();
-        } else {
-          toast('Não foi possível criar a sala. Tente novamente em instantes.', 'error');
-        }
-      });
-    }
-
-    function sincronizarFirebaseNoHost(snap) {
-      if (!snap || !snap.players) return;
-      const lista = Object.values(snap.players);
-      const qtdAntes = state.players.length;
-      state.players = lista;
-
-      if (lista.length > qtdAntes) {
-        const novo = lista[lista.length - 1];
-        if (novo && novo.id !== state.myId) toast(`${novo.name} entrou na sala!`, 'success');
-      }
-
-      if (snap.status === 'lobby') {
-        atualizarLobbyUI();
-      } else if (snap.status === 'question') {
-        atualizarAvataresResponderam();
-        if (state.players.length > 0 && state.players.every(p => p.answered)) {
-          encerrarRodadaHost();
-        }
-      }
-    }
-
-    function broadcast(payload) {
-      Object.values(guestConns).forEach(conn => {
-        if (conn && conn.open) {
-          try { conn.send(payload); } catch(e) {}
-        }
-      });
-    }
-
-    function broadcastLobby() {
-      if (USA_FIREBASE) {
-        fbPatch(`rooms/${state.roomKey}`, {
-          themeId: state.themeId,
-          themeName: getTemaNome(state.themeId),
-          totalRounds: state.totalRounds,
-          timePerQuestion: state.timePerQuestion,
-          status: 'lobby',
-          updatedAt: Date.now()
-        }).catch(() => {});
-        return;
-      }
-      broadcast({
-        type: 'LOBBY_UPDATE',
-        roomCode: state.roomCode,
-        themeId: state.themeId,
-        themeName: getTemaNome(state.themeId),
-        totalRounds: state.totalRounds,
-        timePerQuestion: state.timePerQuestion,
-        players: state.players
-      });
-    }
-<!-- ... existing code ... -->
-    // =========================================================================
-    // FLUXO GUEST (ENTRAR NA SALA COM SENHA E RECONEXÃO AUTOMÁTICA 3x)
-    // =========================================================================
-    async function entrarNaSala(tentativa = 1) {
-      obterNomeJogador('join-name-input');
-      const inputPassword = document.getElementById('join-code-input');
-      const rawPassword = (inputPassword.value || '').trim();
-      const normalizedPassword = normalizarSenha(rawPassword);
-      const statusEl = document.getElementById('join-status-text');
-
-      if (normalizedPassword.length < 3) {
-        toast('Digite a senha da sala (mínimo 3 letras ou números).', 'warning');
-        inputPassword.focus();
-        return;
-      }
-
-      if (tentativa === 1) {
-        joinRetryCount = 1;
       } else {
-        joinRetryCount = tentativa;
+        broadcastPeer({ type: "START_GAME", questions: perguntas });
       }
-
-      destruirConexoes();
-      const btn = document.getElementById('btn-confirm-join');
-      btn.disabled = true;
-      btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-xl"></i><span>Tentando conectar... ${tentativa}/${MAX_JOIN_RETRIES}</span>`;
-      statusEl.textContent = `Tentando conectar na sala... (${tentativa}/${MAX_JOIN_RETRIES})`;
-
-      state.isHost = false;
-      state.isSolo = false;
-      state.roomCode = rawPassword;
-      state.roomKey = normalizedPassword;
-
-      if (USA_FIREBASE) {
-        try {
-          const snap = await fbGet(`rooms/${normalizedPassword}`);
-          if (!snap) {
-            if (tentativa < MAX_JOIN_RETRIES) {
-              setTimeout(() => entrarNaSala(tentativa + 1), 1500);
-              return;
-            }
-            resetarBotaoEntrar();
-            statusEl.textContent = 'Sala ainda não está online ou senha incorreta.';
-            toast('Sala ainda não está online ou senha incorreta.', 'error');
-            return;
-          }
-
-          const myId = 'guest-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-          state.myId = myId;
-          await fbSet(`rooms/${normalizedPassword}/players/${myId}`, {
-            id: myId,
-            name: state.myName,
-            score: 0,
-            isHost: false,
-            answered: false
-          });
-
-          resetarBotaoEntrar();
-          atualizarStatusSalaUI(true, '🟢 CONECTADO NA SALA — Aguardando início!');
-          mostrarView('view-lobby');
-          toast('Conectado na sala com sucesso!', 'success');
-
-          let ultimoStatus = '';
-          let ultimaRodada = -1;
-
-          fbSubscribe(normalizedPassword, (roomSnap) => {
-            if (!roomSnap) return;
-            state.themeId = roomSnap.themeId || state.themeId;
-            state.totalRounds = roomSnap.totalRounds || state.totalRounds;
-            state.timePerQuestion = roomSnap.timePerQuestion || state.timePerQuestion;
-            state.players = roomSnap.players ? Object.values(roomSnap.players) : [];
-
-            if (roomSnap.status === 'lobby') {
-              ultimoStatus = 'lobby';
-              ultimaRodada = -1;
-              atualizarLobbyUI();
-              atualizarStatusSalaUI(true, '🟢 SALA ONLINE — Aguardando o anfitrião iniciar...');
-              mostrarView('view-lobby');
-            } else if (roomSnap.status === 'question') {
-              const r = roomSnap.currentRound || 0;
-              if (ultimoStatus !== 'question' || ultimaRodada !== r) {
-                ultimoStatus = 'question';
-                ultimaRodada = r;
-                const q = roomSnap.currentQuestion || (roomSnap.questions && roomSnap.questions[r]);
-                if (q) {
-                  exibirPergunta(q, r, state.totalRounds, state.timePerQuestion, roomSnap.themeName || getTemaNome(state.themeId));
-                }
-              } else {
-                atualizarAvataresResponderam();
-              }
-            } else if (roomSnap.status === 'reveal') {
-              if (ultimoStatus !== 'reveal') {
-                ultimoStatus = 'reveal';
-                revelarRespostaCorreta(roomSnap.correctIndex);
-              }
-            } else if (roomSnap.status === 'scoreboard') {
-              if (ultimoStatus !== 'scoreboard') {
-                ultimoStatus = 'scoreboard';
-                exibirPlacar(false);
-              }
-            } else if (roomSnap.status === 'podium') {
-              if (ultimoStatus !== 'podium') {
-                ultimoStatus = 'podium';
-                exibirPodio();
-              }
-            }
-          });
-        } catch (err) {
-          if (tentativa < MAX_JOIN_RETRIES) {
-            setTimeout(() => entrarNaSala(tentativa + 1), 1500);
-            return;
-          }
-          resetarBotaoEntrar();
-          statusEl.textContent = 'Erro de rede ao conectar. Verifique sua internet ou a configuração do Firebase.';
-          toast('Não foi possível conectar na sala após 3 tentativas.', 'error');
-        }
-        return;
-      }
-
-      // FALLBACK AUTOMÁTICO: PeerJS com reconexão até 3x
-      try {
-        peer = new Peer(undefined, PEER_CONFIG);
-      } catch (err) {
-        resetarBotaoEntrar();
-        toast('Erro ao iniciar PeerJS. Verifique sua conexão.', 'error');
-        return;
-      }
-
-      let falhouOuExpirou = false;
-      const tentarNovamenteOuFalhar = (motivo) => {
-        if (falhouOuExpirou) return;
-        falhouOuExpirou = true;
-        if (tentativa < MAX_JOIN_RETRIES) {
-          setTimeout(() => entrarNaSala(tentativa + 1), 1500);
-        } else {
-          resetarBotaoEntrar();
-          statusEl.textContent = motivo;
-          toast(motivo, 'error');
-        }
-      };
-
-      peer.on('open', (myId) => {
-        state.myId = myId;
-        hostConn = peer.connect(PEER_PREFIX + normalizedPassword, { reliable: true });
-
-        const timeoutConexao = setTimeout(() => {
-          if (!hostConn || !hostConn.open) {
-            tentarNovamenteOuFalhar('Sala ainda não está online ou senha incorreta (dica: em 4G/5G diferentes, configure o Firebase).');
-          }
-        }, 7000);
-
-        hostConn.on('open', () => {
-          clearTimeout(timeoutConexao);
-          resetarBotaoEntrar();
-          hostConn.send({ type: 'JOIN', name: state.myName });
-          atualizarStatusSalaUI(true, '🟢 SALA ONLINE — Aguardando o anfitrião iniciar...');
-          mostrarView('view-lobby');
-          toast('Conectado na sala com sucesso!', 'success');
-        });
-
-        hostConn.on('data', (data) => {
-          processarMensagemNoGuest(data);
-        });
-
-        hostConn.on('close', () => {
-          toast('A conexão com o anfitrião foi encerrada.', 'warning');
-          voltarInicio();
-        });
-
-        hostConn.on('error', () => {
-          clearTimeout(timeoutConexao);
-          tentarNovamenteOuFalhar('Sala ainda não está online ou senha incorreta.');
-        });
-      });
-
-      peer.on('error', (err) => {
-        if (err.type === 'peer-unavailable') {
-          tentarNovamenteOuFalhar('Sala ainda não está online ou senha incorreta.');
-        } else {
-          tentarNovamenteOuFalhar('Falha de rede ao conectar. Tente novamente.');
-        }
-      });
+      iniciarQuizLocal();
     }
-<!-- ... existing code ... -->
-    // =========================================================================
-    // DINÂMICA DO JOGO (HOST + GUEST)
-    // =========================================================================
-    function iniciarPartidaHost() {
-      state.players.forEach(p => { p.score = 0; p.answered = false; });
-      state.questions = embaralhar(BANCO_PERGUNTAS[state.themeId]).slice(0, state.totalRounds);
-      state.currentRound = 0;
+
+    function iniciarQuizLocal() {
+      state.qIndex = 0;
+      state.score = 0;
+      showScreen("screen-quiz");
+      mostrarPergunta();
+    }
+
+    function mostrarPergunta() {
+      clearInterval(state.timer);
+      state.answered = false;
+      const q = state.questions[state.qIndex];
+      if (!q) { finalizarQuiz(); return; }
+
+      document.getElementById("quiz-progress").textContent = `Pergunta ${state.qIndex + 1}/${state.questions.length}`;
+      document.getElementById("quiz-score").textContent = `${state.score} pts`;
+      document.getElementById("question-text").textContent = q.q;
+      document.getElementById("quiz-feedback").textContent = "";
+
+      const box = document.getElementById("options-box");
+      box.innerHTML = "";
+      q.opts.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = opt;
+        btn.onclick = () => responder(idx, btn);
+        box.appendChild(btn);
+      });
+
+      state.timeLeft = TEMPO_PERGUNTA;
+      atualizarTimer();
+      state.timer = setInterval(() => {
+        state.timeLeft--;
+        atualizarTimer();
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timer);
+          responder(-1, null);
+        }
+      }, 1000);
+    }
+
+    function atualizarTimer() {
+      const pct = Math.max(0, (state.timeLeft / TEMPO_PERGUNTA) * 100);
+      document.getElementById("timer-fill").style.width = pct + "%";
+    }
+
+    function responder(idx, btn) {
+      if (state.answered) return;
+      state.answered = true;
+      clearInterval(state.timer);
+
+      const q = state.questions[state.qIndex];
+      const buttons = document.querySelectorAll(".opt-btn");
+      buttons.forEach(b => b.disabled = true);
+
+      if (idx === q.a) {
+        if (btn) btn.classList.add("correct");
+        const bonus = Math.max(10, state.timeLeft * 10);
+        state.score += bonus;
+        document.getElementById("quiz-feedback").textContent = `✅ Acertou! +${bonus} pts`;
+      } else {
+        if (btn) btn.classList.add("wrong");
+        buttons[q.a].classList.add("correct");
+        document.getElementById("quiz-feedback").textContent = idx === -1 ? "⏰ Tempo esgotado!" : "❌ Quase! A correta está em verde.";
+      }
+
+      document.getElementById("quiz-score").textContent = `${state.score} pts`;
+      setTimeout(() => {
+        state.qIndex++;
+        mostrarPergunta();
+      }, 1400);
+    }
+
+    async function finalizarQuiz() {
+      if (state.players[state.id]) state.players[state.id].score = state.score;
 
       if (!state.isSolo) {
-        if (USA_FIREBASE) {
-          const playersObj = {};
-          state.players.forEach(p => { playersObj[p.id] = p; });
-          fbPatch(`rooms/${state.roomKey}`, {
-            themeId: state.themeId,
-            themeName: getTemaNome(state.themeId),
-            totalRounds: state.totalRounds,
-            timePerQuestion: state.timePerQuestion,
-            status: 'question',
-            currentRound: 0,
-            questions: state.questions,
-            currentQuestion: state.questions[0],
-            players: playersObj,
-            updatedAt: Date.now()
-          }).catch(() => {});
-        } else {
-          broadcast({
-            type: 'START_GAME',
-            themeId: state.themeId,
-            themeName: getTemaNome(state.themeId),
-            totalRounds: state.totalRounds,
-            timePerQuestion: state.timePerQuestion,
-            questions: state.questions,
-            players: state.players
+        if (useFirebase) {
+          await fetch(`${dbUrl}/salas/${state.roomKey}/players/${state.id}/score.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(state.score)
           });
-        }
-      }
-
-      exibirPergunta(state.questions[0], 0, state.totalRounds, state.timePerQuestion, getTemaNome(state.themeId));
-    }
-
-    function enviarPerguntaAtualHost() {
-      state.players.forEach(p => p.answered = false);
-      const q = state.questions[state.currentRound];
-      if (!state.isSolo) {
-        if (USA_FIREBASE) {
-          const playersObj = {};
-          state.players.forEach(p => { playersObj[p.id] = p; });
-          fbPatch(`rooms/${state.roomKey}`, {
-            status: 'question',
-            currentRound: state.currentRound,
-            currentQuestion: q,
-            players: playersObj,
-            updatedAt: Date.now()
-          }).catch(() => {});
-        } else {
-          broadcast({
-            type: 'QUESTION',
-            round: state.currentRound,
-            totalRounds: state.totalRounds,
-            timePerQuestion: state.timePerQuestion,
-            themeName: getTemaNome(state.themeId),
-            question: q,
-            players: state.players
-          });
-        }
-      }
-      exibirPergunta(q, state.currentRound, state.totalRounds, state.timePerQuestion, getTemaNome(state.themeId));
-    }
-<!-- ... existing code ... -->
-      if (state.isHost) {
-        const me = state.players.find(p => p.id === state.myId);
-        if (me) {
-          me.answered = true;
-          if (isCorrect) me.score += points;
-        }
-        if (!state.isSolo) {
-          if (USA_FIREBASE && me) {
-            fbPatch(`rooms/${state.roomKey}/players/${state.myId}`, {
-              answered: true,
-              score: me.score
-            }).catch(() => {});
-          } else {
-            broadcast({ type: 'ANSWER_STATUS', players: state.players });
-          }
-        }
-        atualizarAvataresResponderam();
-
-        if (state.players.every(p => p.answered)) {
-          encerrarRodadaHost();
-        }
-      } else {
-        if (USA_FIREBASE) {
-          const me = state.players.find(p => p.id === state.myId);
-          const novoScore = (me ? me.score : 0) + points;
-          fbPatch(`rooms/${state.roomKey}/players/${state.myId}`, {
-            answered: true,
-            score: novoScore
-          }).catch(() => {});
+        } else if (state.isHost) {
+          broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
         } else if (hostConn && hostConn.open) {
-          hostConn.send({ type: 'ANSWER', optionIndex: idx, correct: isCorrect, points });
+          hostConn.send({ type: "SCORE", id: state.id, score: state.score });
         }
       }
-    }
-<!-- ... existing code ... -->
-    function encerrarRodadaHost() {
-      clearInterval(state.timerInterval);
-      if (!state.isSolo) {
-        if (USA_FIREBASE) {
-          fbPatch(`rooms/${state.roomKey}`, {
-            status: 'reveal',
-            correctIndex: state.currentCorrectIndex,
-            updatedAt: Date.now()
-          }).catch(() => {});
-        } else {
-          broadcast({
-            type: 'REVEAL',
-            correctIndex: state.currentCorrectIndex,
-            players: state.players
-          });
-        }
-      }
-      revelarRespostaCorreta(state.currentCorrectIndex);
 
-      state.revealTimeout = setTimeout(() => {
-        const isLast = state.currentRound + 1 >= state.totalRounds;
-        if (isLast) {
-          if (!state.isSolo) {
-            if (USA_FIREBASE) {
-              fbPatch(`rooms/${state.roomKey}`, { status: 'podium', updatedAt: Date.now() }).catch(() => {});
-            } else {
-              broadcast({ type: 'PODIUM', players: state.players });
-            }
-          }
-          exibirPodio();
-        } else {
-          if (!state.isSolo) {
-            if (USA_FIREBASE) {
-              fbPatch(`rooms/${state.roomKey}`, { status: 'scoreboard', updatedAt: Date.now() }).catch(() => {});
-            } else {
-              broadcast({ type: 'SCOREBOARD', players: state.players });
-            }
-          }
-          exibirPlacar(true);
-        }
-      }, 2400);
+      renderPodium();
+      showScreen("screen-podium");
+      lancarConfetes();
     }
-<!-- ... existing code ... -->
-    function jogarNovamenteHost() {
+
+    function renderPodium() {
+      const box = document.getElementById("podium-list");
+      box.innerHTML = "";
+      const sorted = Object.values(state.players).sort((a, b) => (b.score || 0) - (a.score || 0));
+      sorted.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "podium-item" + (i === 0 ? " first" : "");
+        const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}º`;
+        div.innerHTML = `<span>${medal} ${escapeHtml(p.name)}</span><span style="color:var(--cyan);">${p.score || 0} pts</span>`;
+        box.appendChild(div);
+      });
+    }
+
+    async function voltarAoLobby() {
       if (state.isSolo) {
-        iniciarModoSolo();
+        showScreen("screen-home");
         return;
       }
-      // Avança para o próximo tema automaticamente para variar a diversão
-      const idxAtual = TEMAS.findIndex(t => t.id === state.themeId);
-      const proxTema = TEMAS[(idxAtual + 1) % TEMAS.length];
-      state.themeId = proxTema.id;
-      state.players.forEach(p => { p.score = 0; p.answered = false; });
-
-      if (USA_FIREBASE) {
-        const playersObj = {};
-        state.players.forEach(p => { playersObj[p.id] = p; });
-        fbPatch(`rooms/${state.roomKey}`, {
-          themeId: state.themeId,
-          themeName: getTemaNome(state.themeId),
-          status: 'lobby',
-          currentRound: 0,
-          players: playersObj,
-          updatedAt: Date.now()
-        }).catch(() => {});
-      } else {
-        broadcastLobby();
+      if (state.isHost) {
+        if (useFirebase) {
+          await fetch(`${dbUrl}/salas/${state.roomKey}/status.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify("lobby")
+          });
+        } else {
+          broadcastPeer({ type: "BACK_TO_LOBBY" });
+        }
       }
-      atualizarLobbyUI();
-      atualizarStatusSalaUI(true, '🟢 SALA ONLINE — Pronta para enviar para a família!');
-      mostrarView('view-lobby');
-      toast(`Novo tema selecionado: ${proxTema.nome}!`, 'info');
+      renderLobbyPlayers();
+      showScreen("screen-lobby");
+    }
+
+    function copiarSenha() {
+      navigator.clipboard?.writeText(state.roomPassRaw);
+      const btn = document.getElementById("btn-copy");
+      btn.textContent = "✅ Copiado!";
+      setTimeout(() => btn.textContent = "📋 Copiar Senha", 1800);
+    }
+
+    function enviarWhatsApp() {
+      const base = window.location.href.split("?")[0];
+      const link = `${base}?senha=${encodeURIComponent(state.roomPassRaw)}`;
+      const msg = `Vem jogar QuizFamília Neon!\nTema: ${state.theme}\nSenha da sala: ${state.roomPassRaw}\nEntrar direto: ${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function limparRede() {
+      if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+      if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      conns = {};
+    }
+
+    function sairSala() {
+      clearInterval(state.timer);
+      limparRede();
+      showScreen("screen-home");
+    }
+
+    function lancarConfetes() {
+      const canvas = document.getElementById("confetti");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const cores = ["#22d3ee", "#a855f7", "#ec4899", "#facc15", "#22c55e"];
+      const peças = Array.from({ length: 80 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 100,
+        r: 4 + Math.random() * 5,
+        c: cores[Math.floor(Math.random() * cores.length)],
+        v: 2 + Math.random() * 4
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        peças.forEach(p => {
+          p.y += p.v;
+          ctx.fillStyle = p.c;
+          ctx.fillRect(p.x, p.y, p.r, p.r);
+        });
+        if (++frames < 120) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
     }
   </script>
 </body>
