@@ -175,6 +175,36 @@
     .podium-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-radius: 12px; margin-bottom: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(168, 85, 247, 0.35); font-weight: 700; }
     .podium-item.first { background: linear-gradient(90deg, rgba(234, 179, 8, 0.25), rgba(168, 85, 247, 0.25)); border-color: #facc15; }
 
+    .champ-box {
+      margin-top: 16px;
+      background: rgba(9, 6, 22, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .champ-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      color: var(--yellow);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .champ-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+    }
+    .champ-row:last-child { margin-bottom: 0; }
+    .champ-stats { color: var(--cyan); font-weight: 700; white-space: nowrap; }
+
     .error-msg { color: #fca5a5; font-size: 0.88rem; margin-top: 10px; text-align: center; min-height: 20px; }
     .hint { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.4; }
     canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
@@ -228,6 +258,14 @@
         </div>
 
         <button class="btn btn-primary" id="btn-join" onclick="entrarSala()">🔑 Entrar na Sala</button>
+      </div>
+
+      <div class="champ-box">
+        <div class="champ-header">
+          <span>🏆 Campeões do App</span>
+          <button class="btn btn-secondary btn-small" type="button" onclick="carregarRanking()">🔄</button>
+        </div>
+        <div id="home-ranking-list"><p class="hint" style="margin:4px 0;">Carregando placar...</p></div>
       </div>
 
       <div class="error-msg" id="home-error"></div>
@@ -295,15 +333,21 @@
     </section>
 
     <section id="screen-podium" class="screen">
-      <h2 style="text-align:center; margin-bottom:14px; color:var(--cyan);">🏆 Placar Final</h2>
+      <h2 style="text-align:center; margin-bottom:6px; color:var(--cyan);">🏆 Placar Final</h2>
+      <p class="hint" id="winner-banner" style="margin-top:0; margin-bottom:12px; color:var(--yellow); font-weight:700;"></p>
       <div id="podium-list"></div>
+
+      <div class="champ-box">
+        <div class="champ-header"><span>👑 Histórico de Vitórias (App)</span></div>
+        <div id="podium-ranking-list"></div>
+      </div>
+
       <button class="btn btn-primary" id="btn-replay" onclick="voltarAoLobby()">🔄 Jogar Novamente (Voltar ao Lobby)</button>
       <button class="btn btn-danger" onclick="sairSala()">🚪 Sair da Sala</button>
     </section>
   </main>
 
   <script>
-    // Firebase Realtime Database do projeto brdiaslanches
     const FIREBASE_CONFIG = {
       databaseURL: "https://brdiaslanches-default-rtdb.firebaseio.com"
     };
@@ -317,7 +361,11 @@
         { q: "Quem pintou a Mona Lisa?", opts: ["Van Gogh", "Picasso", "Leonardo da Vinci", "Michelangelo"], a: 2 },
         { q: "Qual é o elemento químico representado por 'O'?", opts: ["Ouro", "Oxigênio", "Ósmio", "Ozônio"], a: 1 },
         { q: "Qual é o oceano mais profundo do mundo?", opts: ["Atlântico", "Índico", "Pacífico", "Ártico"], a: 2 },
-        { q: "Quantos dias tem um ano bissexto?", opts: ["364", "365", "366", "367"], a: 2 }
+        { q: "Quantos dias tem um ano bissexto?", opts: ["364", "365", "366", "367"], a: 2 },
+        { q: "Qual metal é líquido à temperatura ambiente?", opts: ["Ferro", "Mercúrio", "Cobre", "Zinco"], a: 1 },
+        { q: "Quantas cores tem o arco-íris tradicional?", opts: ["5", "6", "7", "8"], a: 2 },
+        { q: "Qual é o idioma oficial do Brasil?", opts: ["Espanhol", "Português", "Inglês", "Francês"], a: 1 },
+        { q: "Qual invenção permitiu ler textos para cegos?", opts: ["Morse", "Braille", "Sinalizador", "Taquigrafia"], a: 1 }
       ],
       "Filmes e Séries": [
         { q: "Qual filme tem a frase 'Ao infinito e além!'?", opts: ["Shrek", "Toy Story", "Carros", "Monstros S.A."], a: 1 },
@@ -327,7 +375,11 @@
         { q: "Em 'Friends', qual é o nome da cafeteria?", opts: ["Central Perk", "Coffee Shop", "NYC Brew", "Starbeans"], a: 0 },
         { q: "Qual super-herói usa um escudo de vibranium?", opts: ["Homem de Ferro", "Thor", "Capitão América", "Hulk"], a: 2 },
         { q: "Qual animação brasileira se passa no Rio de Janeiro?", opts: ["Rio", "Madagascar", "Up", "Zootopia"], a: 0 },
-        { q: "Qual personagem mora em um abacaxi no fundo do mar?", opts: ["Patrick", "Bob Esponja", "Nemo", "Dory"], a: 1 }
+        { q: "Qual personagem mora em um abacaxi no fundo do mar?", opts: ["Patrick", "Bob Esponja", "Nemo", "Dory"], a: 1 },
+        { q: "Em 'Procurando Nemo', qual é o tipo de peixe de Nemo?", opts: ["Peixe-palhaço", "Peixe-cirurgião", "Tubarão", "Baiacu"], a: 0 },
+        { q: "Qual brinquedo ganha vida em 'Toy Story'?", opts: ["Bonecos e carrinhos", "Apenas robôs", "Apenas ursos", "Apenas jogos de tabuleiro"], a: 0 },
+        { q: "Qual herói usa um martelo chamado Mjölnir?", opts: ["Loki", "Thor", "Odin", "Visão"], a: 1 },
+        { q: "Em 'Shrek', qual é a cor do ogro?", opts: ["Azul", "Verde", "Cinza", "Roxo"], a: 1 }
       ],
       "Música Brasileira": [
         { q: "Quem é conhecido como o 'Rei' da música brasileira?", opts: ["Roberto Carlos", "Gilberto Gil", "Caetano Veloso", "Djavan"], a: 0 },
@@ -337,7 +389,11 @@
         { q: "Qual banda liderada por Renato Russo fez história no rock?", opts: ["Paralamas", "Titãs", "Legião Urbana", "Skank"], a: 2 },
         { q: "Quem é a voz de 'Tempo Perdido'?", opts: ["Cazuza", "Renato Russo", "Chorão", "Pitty"], a: 1 },
         { q: "Qual instrumento é marca registrada do samba?", opts: ["Cavaquinho", "Gaita", "Saxofone", "Harpa"], a: 0 },
-        { q: "Quem é chamada de 'Rainha da Sofrência'?", opts: ["Anitta", "Marília Mendonça", "Maiara", "Ivete"], a: 1 }
+        { q: "Quem é chamada de 'Rainha da Sofrência'?", opts: ["Anitta", "Marília Mendonça", "Maiara", "Ivete"], a: 1 },
+        { q: "Qual cantor baiano é conhecido pelo trio elétrico e 'Axé'?", opts: ["Bell Marques", "Thiaguinho", "Zeca Pagodinho", "Jorge Ben"], a: 0 },
+        { q: "Qual dupla sertaneja canta 'Borboletas'?", opts: ["Victor & Leo", "Jorge & Mateus", "Henrique & Juliano", "Matheus & Kauan"], a: 0 },
+        { q: "Quem é o autor de 'Mas Que Nada'?", opts: ["Jorge Ben Jor", "Tim Maia", "Seu Jorge", "Alceu Valença"], a: 0 },
+        { q: "Qual instrumento de percussão é típico das escolas de samba?", opts: ["Surdo", "Violino", "Clarinete", "Teclado"], a: 0 }
       ],
       "Geografia": [
         { q: "Qual é o maior país da América do Sul?", opts: ["Argentina", "Peru", "Brasil", "Colômbia"], a: 2 },
@@ -347,7 +403,11 @@
         { q: "Em que continente fica o Egito?", opts: ["Ásia", "Europa", "África", "Oceania"], a: 2 },
         { q: "Qual estado brasileiro tem como capital Salvador?", opts: ["Bahia", "Alagoas", "Sergipe", "Maranhão"], a: 0 },
         { q: "Qual país tem formato de bota?", opts: ["Espanha", "Grécia", "Itália", "Portugal"], a: 2 },
-        { q: "Qual é a capital do Japão?", opts: ["Seul", "Pequim", "Tóquio", "Bangkok"], a: 2 }
+        { q: "Qual é a capital do Japão?", opts: ["Seul", "Pequim", "Tóquio", "Bangkok"], a: 2 },
+        { q: "Qual é a capital do Rio Grande do Norte?", opts: ["Mossoró", "Natal", "Caicó", "Parnamirim"], a: 1 },
+        { q: "Qual deserto é o maior quente do mundo?", opts: ["Atacama", "Gobi", "Saara", "Kalahari"], a: 2 },
+        { q: "Qual país faz fronteira ao sul com o Brasil?", opts: ["Chile", "Uruguai", "Bolívia", "Equador"], a: 1 },
+        { q: "Em qual hemisfério fica a maior parte do território brasileiro?", opts: ["Norte", "Sul", "Leste", "Oeste"], a: 1 }
       ],
       "Esportes": [
         { q: "Quantos jogadores de cada time entram em campo no futebol?", opts: ["9", "10", "11", "12"], a: 2 },
@@ -357,13 +417,20 @@
         { q: "Quantos sets são necessários para vencer no vôlei (jogo normal)?", opts: ["2", "3", "4", "5"], a: 1 },
         { q: "Qual é a cor da faixa máxima no judô tradicional?", opts: ["Azul", "Preta", "Marrom", "Verde"], a: 1 },
         { q: "Qual país sediou as Olimpíadas de 2016?", opts: ["Japão", "França", "Brasil", "China"], a: 2 },
-        { q: "Quem é conhecido como o Rei do Futebol?", opts: ["Maradona", "Zico", "Pelé", "Messi"], a: 2 }
+        { q: "Quem é conhecido como o Rei do Futebol?", opts: ["Maradona", "Zico", "Pelé", "Messi"], a: 2 },
+        { q: "Qual modalidade de corrida tem 42,195 km?", opts: ["Meia maratona", "Maratona", "Revezamento", "Sprint"], a: 1 },
+        { q: "No tênis, qual termo indica zero pontos?", opts: ["Love", "Ace", "Deuce", "Fault"], a: 0 },
+        { q: "Qual país é famoso pelo futebol com o 'tango' e 'La Bombonera'?", opts: ["Uruguai", "Argentina", "Chile", "Colômbia"], a: 1 },
+        { q: "Quantos anéis entrelaçados formam o símbolo olímpico?", opts: ["4", "5", "6", "7"], a: 1 }
       ]
     };
 
     const TEMPO_PERGUNTA = 40;
+    const PERGUNTAS_POR_PARTIDA = 8;
     const LETRAS = ["A", "B", "C", "D"];
     const LOCAL_ROOMS_KEY = "quizfamilia_salas_locais";
+    const USED_Q_KEY = "quizfamilia_perguntas_usadas_v1";
+    const LOCAL_RANK_KEY = "quizfamilia_ranking_v1";
     let vozAtiva = true;
 
     const useFirebase = Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith("http"));
@@ -374,7 +441,7 @@
       name: "", isHost: false, isSolo: false,
       roomPassRaw: "", roomKey: "", theme: "Cultura Geral",
       players: {}, questions: [], qIndex: 0, score: 0,
-      answered: false, timer: null, timeLeft: TEMPO_PERGUNTA
+      answered: false, timer: null, timeLeft: TEMPO_PERGUNTA, matchRecorded: false
     };
 
     let peer = null, conns = {}, hostConn = null, pollInterval = null;
@@ -395,8 +462,140 @@
         switchTab("join");
         document.getElementById("join-pass").value = senhaUrl;
       }
+      carregarRanking();
     })();
 
+    // ==================== PERGUNTAS SEM REPETIR ====================
+    function selecionarPerguntasSemRepetir(theme) {
+      const banco = BANCO_PERGUNTAS[theme] || [];
+      let usadasPorTema = {};
+      try { usadasPorTema = JSON.parse(localStorage.getItem(USED_Q_KEY) || "{}"); } catch (e) {}
+
+      let usadas = Array.isArray(usadasPorTema[theme]) ? usadasPorTema[theme] : [];
+      let disponiveis = banco
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ idx }) => !usadas.includes(idx));
+
+      // Se já usou quase todas, reinicia o ciclo para não faltar pergunta na partida
+      if (disponiveis.length < PERGUNTAS_POR_PARTIDA) {
+        usadas = [];
+        disponiveis = banco.map((item, idx) => ({ item, idx }));
+      }
+
+      const escolhidas = embaralhar(disponiveis).slice(0, Math.min(PERGUNTAS_POR_PARTIDA, disponiveis.length));
+      usadasPorTema[theme] = [...new Set([...usadas, ...escolhidas.map(e => e.idx)])];
+      try { localStorage.setItem(USED_Q_KEY, JSON.stringify(usadasPorTema)); } catch (e) {}
+
+      return escolhidas.map(e => e.item);
+    }
+
+    // ==================== PLACAR DE CAMPEÕES (VITÓRIAS + PONTOS) ====================
+    function chaveJogadorRanking(name) {
+      return (name || "Jogador").trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "jogador";
+    }
+
+    function lerRankingLocal() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_RANK_KEY) || "{}"); } catch (e) { return {}; }
+    }
+
+    function salvarRankingLocal(map) {
+      try { localStorage.setItem(LOCAL_RANK_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+
+    function renderRankingInto(targetId, rankMap) {
+      const box = document.getElementById(targetId);
+      if (!box) return;
+      const lista = Object.values(rankMap || {})
+        .sort((a, b) => (b.wins || 0) - (a.wins || 0) || (b.totalPoints || 0) - (a.totalPoints || 0))
+        .slice(0, 8);
+
+      if (!lista.length) {
+        box.innerHTML = `<p class="hint" style="margin:4px 0;">Ainda não há partidas finalizadas.</p>`;
+        return;
+      }
+
+      box.innerHTML = lista.map((r, i) => {
+        const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}º`;
+        return `
+          <div class="champ-row">
+            <span>${medal} <strong>${escapeHtml(r.name)}</strong></span>
+            <span class="champ-stats">${r.wins || 0} vit. • ${r.totalPoints || 0} pts</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function carregarRanking() {
+      let rank = lerRankingLocal();
+      if (useFirebase) {
+        try {
+          const res = await fetch(`${dbUrl}/ranking.json`);
+          if (res.ok) {
+            const remote = await res.json();
+            if (remote && typeof remote === "object") {
+              rank = { ...rank, ...remote };
+              salvarRankingLocal(rank);
+            }
+          }
+        } catch (e) {}
+      }
+      renderRankingInto("home-ranking-list", rank);
+      renderRankingInto("podium-ranking-list", rank);
+    }
+
+    async function registrarResultadoPartida() {
+      if (state.matchRecorded) return;
+      state.matchRecorded = true;
+
+      const playersArr = Object.values(state.players || {});
+      if (!playersArr.length) return;
+
+      const sorted = [...playersArr].sort((a, b) => (b.score || 0) - (a.score || 0));
+      const topScore = sorted[0]?.score || 0;
+      const winners = sorted.filter(p => (p.score || 0) === topScore && topScore > 0);
+
+      const banner = document.getElementById("winner-banner");
+      if (banner) {
+        banner.textContent = winners.length
+          ? `👑 Campeão da rodada: ${winners.map(w => w.name).join(" e ")} (${topScore} pts)`
+          : "Partida encerrada sem pontuação.";
+      }
+
+      // Apenas o host (ou modo solo) grava no Firebase para evitar duplicar vitórias
+      if (!state.isHost && !state.isSolo) {
+        await carregarRanking();
+        return;
+      }
+
+      const rank = lerRankingLocal();
+      for (const p of sorted) {
+        const k = chaveJogadorRanking(p.name);
+        const atual = rank[k] || { name: p.name, wins: 0, totalPoints: 0, matches: 0 };
+        const ganhou = winners.some(w => w.id === p.id);
+        rank[k] = {
+          name: p.name,
+          wins: (atual.wins || 0) + (ganhou ? 1 : 0),
+          totalPoints: (atual.totalPoints || 0) + (p.score || 0),
+          matches: (atual.matches || 0) + 1,
+          updatedAt: Date.now()
+        };
+      }
+
+      salvarRankingLocal(rank);
+      if (useFirebase) {
+        try {
+          await fetch(`${dbUrl}/ranking.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(rank)
+          });
+        } catch (e) {}
+      }
+
+      await carregarRanking();
+    }
+
+    // ==================== VOZ & UTILITÁRIOS ====================
     function pararVoz() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
     function alternarVoz() {
       vozAtiva = !vozAtiva;
@@ -429,6 +628,7 @@
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
       if (id !== "screen-quiz") pararVoz();
+      if (id === "screen-home") carregarRanking();
     }
     function switchTab(tab) {
       const isCreate = tab === "create";
@@ -748,12 +948,12 @@
       state.isHost = true; state.isSolo = true;
       state.theme = document.getElementById("room-theme").value;
       state.players = { [state.id]: { id: state.id, name: state.name, score: 0, isHost: true, answeredQ: -1 } };
-      state.questions = embaralhar(BANCO_PERGUNTAS[state.theme]);
+      state.questions = selecionarPerguntasSemRepetir(state.theme);
       iniciarQuizLocal();
     }
 
     async function iniciarPartidaHost() {
-      const perguntas = embaralhar(BANCO_PERGUNTAS[state.theme]);
+      const perguntas = selecionarPerguntasSemRepetir(state.theme);
       state.questions = perguntas;
       Object.values(state.players).forEach(p => { p.score = 0; p.answeredQ = -1; });
       if (useFirebase) {
@@ -767,7 +967,7 @@
       iniciarQuizLocal();
     }
 
-    function iniciarQuizLocal() { state.qIndex = 0; state.score = 0; showScreen("screen-quiz"); mostrarPergunta(); }
+    function iniciarQuizLocal() { state.qIndex = 0; state.score = 0; state.matchRecorded = false; showScreen("screen-quiz"); mostrarPergunta(); }
 
     function mostrarPergunta() {
       clearInterval(state.timer); pararVoz(); state.answered = false;
@@ -834,7 +1034,13 @@
     }
 
     function avancarPergunta() { state.qIndex++; mostrarPergunta(); }
-    function finalizarQuiz() { pararVoz(); renderPodium(); showScreen("screen-podium"); lancarConfetes(); }
+    async function finalizarQuiz() {
+      pararVoz();
+      renderPodium();
+      showScreen("screen-podium");
+      lancarConfetes();
+      await registrarResultadoPartida();
+    }
 
     function renderPodium() {
       const box = document.getElementById("podium-list");
