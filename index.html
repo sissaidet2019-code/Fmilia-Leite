@@ -181,6 +181,86 @@
       border-color: var(--cyan);
     }
 
+    /* LISTA DE SALAS DISPONÍVEIS */
+    .rooms-box {
+      margin-top: 14px;
+      background: rgba(9, 6, 22, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .rooms-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .room-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .room-card:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    .room-card-info {
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .room-card-info strong {
+      color: #fff;
+      display: block;
+    }
+
+    .room-card-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .room-badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .room-badge-lobby {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .room-badge-playing {
+      background: rgba(250, 204, 21, 0.15);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
     .status-badge {
       padding: 11px 14px;
       border-radius: 12px;
@@ -226,6 +306,17 @@
       margin: 4px 0;
     }
 
+    .link-preview {
+      font-size: 0.76rem;
+      color: var(--muted);
+      word-break: break-all;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px dashed rgba(34, 211, 238, 0.3);
+    }
+
     .player-list {
       list-style: none;
       margin: 10px 0;
@@ -257,7 +348,7 @@
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
     }
 
     .quiz-top {
@@ -466,9 +557,20 @@
       </div>
 
       <div id="panel-join" style="display:none;">
+        <!-- LISTA DE SALAS CRIADAS -->
+        <div class="rooms-box">
+          <div class="rooms-header">
+            <span>🎮 Salas criadas disponíveis</span>
+            <button class="btn btn-secondary btn-small" type="button" onclick="carregarSalasDisponiveis()">🔄 Atualizar</button>
+          </div>
+          <div class="rooms-list" id="rooms-list">
+            <p class="hint" style="margin:4px 0;">Carregando salas...</p>
+          </div>
+        </div>
+
         <label for="join-pass">Senha da Sala</label>
         <div class="pass-wrap">
-          <input id="join-pass" type="text" placeholder="Digite a senha do anfitrião" maxlength="20" />
+          <input id="join-pass" type="text" placeholder="Digite a senha ou escolha uma sala acima" maxlength="20" />
           <button class="toggle-pass" type="button" onclick="togglePass('join-pass')" title="Mostrar/ocultar">👁</button>
         </div>
 
@@ -487,11 +589,19 @@
         <div style="font-size:0.85rem; color:var(--muted);">Tema: <strong id="lobby-theme" style="color:#fff;"></strong></div>
         <div style="font-size:0.8rem; color:var(--muted); margin-top:8px;">SENHA DA SALA</div>
         <div class="pass-display" id="lobby-pass">---</div>
+        <div class="link-preview" id="lobby-link-preview">Link direto será gerado ao ficar online...</div>
       </div>
 
-      <div class="row-2" id="share-buttons">
-        <button class="btn btn-secondary" id="btn-copy" onclick="copiarSenha()" disabled>📋 Copiar Senha</button>
-        <button class="btn btn-whatsapp" id="btn-wpp" onclick="enviarWhatsApp()" disabled>📲 WhatsApp</button>
+      <!-- COMPARTILHAR LINK E SENHA -->
+      <div id="share-buttons">
+        <div class="row-2">
+          <button class="btn btn-secondary" id="btn-copy-pass" onclick="copiarSenha()" disabled>📋 Copiar Senha</button>
+          <button class="btn btn-secondary" id="btn-copy-link" onclick="copiarLink()" disabled>🔗 Copiar Link</button>
+        </div>
+        <div class="row-2">
+          <button class="btn btn-secondary" id="btn-share-all" onclick="compartilharLinkESenha()" disabled>📤 Link + Senha</button>
+          <button class="btn btn-whatsapp" id="btn-wpp" onclick="enviarWhatsApp()" disabled>📲 WhatsApp</button>
+        </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
@@ -546,7 +656,8 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO OPCIONAL DO FIREBASE (RECOMENDADO PARA 4G / 5G / WI-FI DIFERENTES)
+    // CONFIGURAÇÃO OPCIONAL DO FIREBASE (RECOMENDADO PARA 4G / 5G / WI-FI DIFERENTES
+    // E PARA LISTAR TODAS AS SALAS CRIADAS EM QUALQUER CELULAR)
     // Cole a URL do seu Firebase Realtime Database abaixo (ex: "https://seu-projeto-default-rtdb.firebaseio.com")
     // Deixe vazio "" para usar o modo PeerJS automático (com reconexão 3x).
     // =========================================================================
@@ -607,8 +718,9 @@
       ]
     };
 
-    const TEMPO_PERGUNTA = 40; // Mais tempo para ouvir a voz e pensar com calma
+    const TEMPO_PERGUNTA = 40;
     const LETRAS = ["A", "B", "C", "D"];
+    const LOCAL_ROOMS_KEY = "quizfamilia_salas_locais";
     let vozAtiva = true;
 
     let useFirebase = Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith("http"));
@@ -622,7 +734,7 @@
       roomPassRaw: "",
       roomKey: "",
       theme: "Cultura Geral",
-      players: {}, // { id: { id, name, score, isHost, answeredQ: -1 } }
+      players: {},
       questions: [],
       qIndex: 0,
       score: 0,
@@ -646,8 +758,8 @@
       });
 
       document.getElementById("mode-hint").textContent = useFirebase
-        ? "☁️ Modo Nuvem Firebase ativo (funciona em qualquer Wi-Fi, 4G ou 5G)."
-        : "🌐 Modo PeerJS ativo com reconexão automática. Para 100% de estabilidade entre redes diferentes, preencha FIREBASE_CONFIG no código.";
+        ? "☁️ Modo Nuvem Firebase ativo (lista todas as salas e funciona em qualquer Wi-Fi, 4G ou 5G)."
+        : "🌐 Modo PeerJS ativo. Para listar salas criadas em outros celulares/redes, preencha FIREBASE_CONFIG no código.";
 
       const params = new URLSearchParams(window.location.search);
       const senhaUrl = params.get("senha");
@@ -659,9 +771,7 @@
 
     // ==================== VOZ (ACESSIBILIDADE) ====================
     function pararVoz() {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     }
 
     function alternarVoz() {
@@ -676,7 +786,7 @@
       pararVoz();
       const utter = new SpeechSynthesisUtterance(texto);
       utter.lang = "pt-BR";
-      utter.rate = 0.95; // Levemente mais devagar para ficar bem claro
+      utter.rate = 0.95;
       window.speechSynthesis.speak(utter);
     }
 
@@ -687,12 +797,18 @@
       falarTexto(`Pergunta ${state.qIndex + 1}: ${q.q} ${opcoesFaladas}`);
     }
 
+    // ==================== UTILITÁRIOS ====================
     function normalizarSenha(s) {
       return (s || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-zA-Z0-9]/g, "")
         .toLowerCase();
+    }
+
+    function gerarLinkSala(passRaw) {
+      const base = window.location.href.split("?")[0];
+      return `${base}?senha=${encodeURIComponent(passRaw || state.roomPassRaw)}`;
     }
 
     function showScreen(id) {
@@ -708,6 +824,7 @@
       document.getElementById("panel-create").style.display = isCreate ? "block" : "none";
       document.getElementById("panel-join").style.display = isCreate ? "none" : "block";
       document.getElementById("home-error").textContent = "";
+      if (!isCreate) carregarSalasDisponiveis();
     }
 
     function togglePass(id) {
@@ -717,16 +834,106 @@
 
     function setLobbyOnline(online, text) {
       const st = document.getElementById("lobby-status");
-      const btnCopy = document.getElementById("btn-copy");
-      const btnWpp = document.getElementById("btn-wpp");
+      const ids = ["btn-copy-pass", "btn-copy-link", "btn-share-all", "btn-wpp"];
       st.className = "status-badge " + (online ? "status-online" : "status-wait");
       st.textContent = text || (online ? "🟢 SALA ONLINE — Pronta para enviar para a família!" : "⏳ Criando sala...");
-      btnCopy.disabled = !online;
-      btnWpp.disabled = !online;
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !online;
+      });
+      const preview = document.getElementById("lobby-link-preview");
+      if (preview) {
+        preview.textContent = online ? gerarLinkSala(state.roomPassRaw) : "Link direto será gerado ao ficar online...";
+      }
     }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // Salva sala localmente (fallback para listar salas no mesmo aparelho sem Firebase)
+    function salvarSalaLocal(info) {
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_ROOMS_KEY) || "[]");
+        const filtered = list.filter(r => r.key !== info.key);
+        filtered.unshift(info);
+        localStorage.setItem(LOCAL_ROOMS_KEY, JSON.stringify(filtered.slice(0, 10)));
+      } catch (e) {}
+    }
+
+    function removerSalaLocal(key) {
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_ROOMS_KEY) || "[]");
+        localStorage.setItem(LOCAL_ROOMS_KEY, JSON.stringify(list.filter(r => r.key !== key)));
+      } catch (e) {}
+    }
+
+    // Carrega e exibe as salas criadas na aba "Entrar na Sala"
+    async function carregarSalasDisponiveis() {
+      const box = document.getElementById("rooms-list");
+      box.innerHTML = `<p class="hint" style="margin:4px 0;">⏳ Buscando salas criadas...</p>`;
+
+      let salas = [];
+      if (useFirebase) {
+        try {
+          const res = await fetch(`${dbUrl}/salas.json`);
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            const agora = Date.now();
+            Object.entries(data).forEach(([key, room]) => {
+              if (!room) return;
+              // Mostra salas criadas/atualizadas nas últimas 6 horas
+              if (room.updatedAt && agora - room.updatedAt > 6 * 60 * 60 * 1000) return;
+              const playersArr = room.players ? Object.values(room.players) : [];
+              const hostObj = playersArr.find(p => p.isHost) || playersArr[0];
+              salas.push({
+                key,
+                theme: room.theme || "Cultura Geral",
+                hostName: hostObj ? hostObj.name : "Anfitrião",
+                count: playersArr.length,
+                status: room.status || "lobby"
+              });
+            });
+          }
+        } catch (e) {
+          box.innerHTML = `<p class="hint" style="margin:4px 0; color:#fca5a5;">Erro ao buscar salas na nuvem.</p>`;
+          return;
+        }
+      } else {
+        try {
+          salas = JSON.parse(localStorage.getItem(LOCAL_ROOMS_KEY) || "[]");
+        } catch (e) {
+          salas = [];
+        }
+      }
+
+      if (!salas.length) {
+        box.innerHTML = useFirebase
+          ? `<p class="hint" style="margin:4px 0;">Nenhuma sala aberta no momento. Crie uma ou peça o link para o anfitrião!</p>`
+          : `<p class="hint" style="margin:4px 0;">Nenhuma sala salva neste aparelho. Digite a senha acima ou configure o Firebase para ver salas de outros celulares.</p>`;
+        return;
+      }
+
+      box.innerHTML = "";
+      salas.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "room-card";
+        const isPlaying = s.status === "playing";
+        card.innerHTML = `
+          <div class="room-card-info">
+            <strong>${escapeHtml(s.theme)}</strong>
+            <div class="room-card-meta">Host: ${escapeHtml(s.hostName)} • ${s.count || 1} jog.</div>
+          </div>
+          <span class="room-badge ${isPlaying ? "room-badge-playing" : "room-badge-lobby"}">
+            ${isPlaying ? "Em jogo" : "Aberta"}
+          </span>
+        `;
+        card.onclick = () => {
+          document.getElementById("join-pass").value = s.passRaw || s.key;
+          document.getElementById("home-error").textContent = "Sala selecionada! Confira seu nome e clique em Entrar na Sala.";
+        };
+        box.appendChild(card);
+      });
     }
 
     function renderLobbyPlayers() {
@@ -744,11 +951,10 @@
 
       document.getElementById("btn-start-game").style.display = state.isHost ? "block" : "none";
       document.getElementById("lobby-wait-msg").textContent = state.isHost
-        ? (arr.length === 1 ? "Você já pode enviar a senha ou começar sozinho quando quiser." : "Todos prontos? Clique em Iniciar Partida!")
+        ? (arr.length === 1 ? "Compartilhe o link e a senha acima ou comece sozinho quando quiser." : "Todos prontos? Clique em Iniciar Partida!")
         : "Aguardando o anfitrião iniciar a partida...";
     }
 
-    // Mostra os jogadores, os pontos e se JÁ RESPONDEU (sem revelar a alternativa)
     function renderLiveBoard() {
       const board = document.getElementById("live-board");
       const list = document.getElementById("live-players-list");
@@ -813,6 +1019,8 @@
       setLobbyOnline(false, "⏳ Criando sala...");
       renderLobbyPlayers();
       showScreen("screen-lobby");
+
+      salvarSalaLocal({ key, passRaw, theme: state.theme, hostName: name, count: 1, status: "lobby" });
 
       if (useFirebase) {
         try {
@@ -926,7 +1134,7 @@
             body: JSON.stringify(state.players[state.id])
           });
           document.getElementById("lobby-theme").textContent = state.theme;
-          document.getElementById("lobby-pass").textContent = passRaw;
+          document.getElementById("lobby-pass").textContent = data.passRaw || passRaw;
           setLobbyOnline(true, "🟢 Conectado à sala!");
           renderLobbyPlayers();
           showScreen("screen-lobby");
@@ -1062,7 +1270,7 @@
         await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "playing", questions: perguntas, players: state.players })
+          body: JSON.stringify({ status: "playing", questions: perguntas, players: state.players, updatedAt: Date.now() })
         });
       } else {
         broadcastPeer({ type: "START_GAME", questions: perguntas });
@@ -1112,7 +1320,6 @@
         }
       }, 1000);
 
-      // Lê automaticamente a pergunta e as respostas em voz alta
       setTimeout(() => lerPerguntaAtual(), 350);
     }
 
@@ -1145,7 +1352,6 @@
 
       document.getElementById("quiz-score").textContent = `${state.score} pts`;
 
-      // Atualiza status local e sincroniza com a sala (sem enviar qual opção foi escolhida)
       if (!state.players[state.id]) {
         state.players[state.id] = { id: state.id, name: state.name, score: 0, isHost: state.isHost, answeredQ: -1 };
       }
@@ -1166,7 +1372,6 @@
         }
       }
 
-      // Mostra imediatamente o placar com quem já respondeu
       renderLiveBoard();
     }
 
@@ -1215,16 +1420,36 @@
       showScreen("screen-lobby");
     }
 
+    // ==================== COMPARTILHAR LINK E SENHA ====================
     function copiarSenha() {
       navigator.clipboard?.writeText(state.roomPassRaw);
-      const btn = document.getElementById("btn-copy");
-      btn.textContent = "✅ Copiado!";
+      const btn = document.getElementById("btn-copy-pass");
+      btn.textContent = "✅ Copiada!";
       setTimeout(() => btn.textContent = "📋 Copiar Senha", 1800);
     }
 
+    function copiarLink() {
+      navigator.clipboard?.writeText(gerarLinkSala(state.roomPassRaw));
+      const btn = document.getElementById("btn-copy-link");
+      btn.textContent = "✅ Link Copiado!";
+      setTimeout(() => btn.textContent = "🔗 Copiar Link", 1800);
+    }
+
+    function compartilharLinkESenha() {
+      const link = gerarLinkSala(state.roomPassRaw);
+      const texto = `Vem jogar QuizFamília Neon!\nTema: ${state.theme}\nSenha da sala: ${state.roomPassRaw}\nEntrar direto pelo link: ${link}`;
+      if (navigator.share) {
+        navigator.share({ title: "QuizFamília Neon", text: texto, url: link }).catch(() => {});
+      } else {
+        navigator.clipboard?.writeText(texto);
+        const btn = document.getElementById("btn-share-all");
+        btn.textContent = "✅ Tudo Copiado!";
+        setTimeout(() => btn.textContent = "📤 Link + Senha", 1800);
+      }
+    }
+
     function enviarWhatsApp() {
-      const base = window.location.href.split("?")[0];
-      const link = `${base}?senha=${encodeURIComponent(state.roomPassRaw)}`;
+      const link = gerarLinkSala(state.roomPassRaw);
       const msg = `Vem jogar QuizFamília Neon!\nTema: ${state.theme}\nSenha da sala: ${state.roomPassRaw}\nEntrar direto: ${link}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
@@ -1239,6 +1464,7 @@
     function sairSala() {
       clearInterval(state.timer);
       pararVoz();
+      if (state.isHost && state.roomKey) removerSalaLocal(state.roomKey);
       limparRede();
       showScreen("screen-home");
     }
