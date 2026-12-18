@@ -15,6 +15,7 @@
       --pink: #ec4899;
       --green: #22c55e;
       --red: #ef4444;
+      --yellow: #facc15;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
@@ -149,6 +150,14 @@
       color: #fecaca;
     }
 
+    .btn-small {
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      margin-top: 0;
+      width: auto;
+      border-radius: 10px;
+    }
+
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -258,15 +267,22 @@
       font-size: 0.9rem;
       color: var(--muted);
       margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .voice-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .timer-bar {
       width: 100%;
-      height: 8px;
+      height: 9px;
       background: rgba(255, 255, 255, 0.1);
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .timer-fill {
@@ -280,8 +296,8 @@
       font-size: 1.2rem;
       font-weight: 700;
       line-height: 1.4;
-      margin-bottom: 18px;
-      min-height: 58px;
+      margin-bottom: 16px;
+      min-height: 54px;
     }
 
     .options {
@@ -321,6 +337,62 @@
       color: #fee2e2;
     }
 
+    /* PAINEL DE STATUS DOS JOGADORES APÓS RESPONDER */
+    .live-board {
+      margin-top: 16px;
+      background: rgba(9, 6, 22, 0.8);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      display: none;
+    }
+
+    .live-board.show { display: block; animation: fadeIn 0.25s ease; }
+
+    .live-board h3 {
+      font-size: 0.9rem;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .live-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+    }
+
+    .live-row:last-child { margin-bottom: 0; }
+
+    .badge-answered {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .badge-thinking {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.14);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
     .podium-item {
       display: flex;
       justify-content: space-between;
@@ -347,7 +419,7 @@
     }
 
     .hint {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--muted);
       text-align: center;
       margin-top: 10px;
@@ -437,13 +509,30 @@
     <!-- QUIZ -->
     <section id="screen-quiz" class="screen">
       <div class="quiz-top">
-        <span id="quiz-progress">Pergunta 1/10</span>
+        <span id="quiz-progress">Pergunta 1/8</span>
+        <span id="quiz-time-text" style="color:var(--yellow); font-weight:700;">40s</span>
         <span id="quiz-score" style="color:var(--cyan); font-weight:700;">0 pts</span>
       </div>
+
+      <div class="voice-bar">
+        <button class="btn btn-secondary btn-small" id="btn-repeat-voice" onclick="lerPerguntaAtual()">🔊 Ouvir Novamente</button>
+        <button class="btn btn-secondary btn-small" id="btn-toggle-voice" onclick="alternarVoz()">🔊 Voz: LIGADA</button>
+      </div>
+
       <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
       <div class="question-text" id="question-text"></div>
       <div class="options" id="options-box"></div>
       <p class="hint" id="quiz-feedback"></p>
+
+      <!-- PAINEL AO VIVO: MOSTRA PONTOS E QUEM JÁ RESPONDEU (SEM MOSTRAR A OPÇÃO ESCOLHIDA) -->
+      <div class="live-board" id="live-board">
+        <h3>
+          <span>👥 Jogadores na rodada</span>
+          <span id="live-countdown" style="color:var(--muted); font-size:0.78rem;"></span>
+        </h3>
+        <div id="live-players-list"></div>
+        <button class="btn btn-primary btn-small" id="btn-next-q" style="width:100%; margin-top:10px; display:none;" onclick="avancarPergunta()">➡️ Próxima Pergunta</button>
+      </div>
     </section>
 
     <!-- PÓDIO -->
@@ -518,7 +607,10 @@
       ]
     };
 
-    const TEMPO_PERGUNTA = 15;
+    const TEMPO_PERGUNTA = 40; // Mais tempo para ouvir a voz e pensar com calma
+    const LETRAS = ["A", "B", "C", "D"];
+    let vozAtiva = true;
+
     let useFirebase = Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith("http"));
     let dbUrl = useFirebase ? FIREBASE_CONFIG.databaseURL.replace(/\/$/, "") : "";
 
@@ -530,7 +622,7 @@
       roomPassRaw: "",
       roomKey: "",
       theme: "Cultura Geral",
-      players: {},
+      players: {}, // { id: { id, name, score, isHost, answeredQ: -1 } }
       questions: [],
       qIndex: 0,
       score: 0,
@@ -544,7 +636,6 @@
     let hostConn = null;
     let pollInterval = null;
 
-    // Inicializa temas e lê ?senha= da URL
     (function init() {
       const sel = document.getElementById("room-theme");
       Object.keys(BANCO_PERGUNTAS).forEach(t => {
@@ -566,6 +657,36 @@
       }
     })();
 
+    // ==================== VOZ (ACESSIBILIDADE) ====================
+    function pararVoz() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function alternarVoz() {
+      vozAtiva = !vozAtiva;
+      document.getElementById("btn-toggle-voice").textContent = vozAtiva ? "🔊 Voz: LIGADA" : "🔇 Voz: DESLIGADA";
+      if (!vozAtiva) pararVoz();
+      else if (document.getElementById("screen-quiz").classList.contains("active")) lerPerguntaAtual();
+    }
+
+    function falarTexto(texto) {
+      if (!vozAtiva || !("speechSynthesis" in window)) return;
+      pararVoz();
+      const utter = new SpeechSynthesisUtterance(texto);
+      utter.lang = "pt-BR";
+      utter.rate = 0.95; // Levemente mais devagar para ficar bem claro
+      window.speechSynthesis.speak(utter);
+    }
+
+    function lerPerguntaAtual() {
+      const q = state.questions[state.qIndex];
+      if (!q) return;
+      const opcoesFaladas = q.opts.map((opt, i) => `Opção ${LETRAS[i]}: ${opt}.`).join(" ");
+      falarTexto(`Pergunta ${state.qIndex + 1}: ${q.q} ${opcoesFaladas}`);
+    }
+
     function normalizarSenha(s) {
       return (s || "")
         .normalize("NFD")
@@ -577,6 +698,7 @@
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
+      if (id !== "screen-quiz") pararVoz();
     }
 
     function switchTab(tab) {
@@ -603,6 +725,10 @@
       btnWpp.disabled = !online;
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
     function renderLobbyPlayers() {
       const list = document.getElementById("lobby-players");
       list.innerHTML = "";
@@ -622,8 +748,36 @@
         : "Aguardando o anfitrião iniciar a partida...";
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    // Mostra os jogadores, os pontos e se JÁ RESPONDEU (sem revelar a alternativa)
+    function renderLiveBoard() {
+      const board = document.getElementById("live-board");
+      const list = document.getElementById("live-players-list");
+      const sorted = Object.values(state.players).sort((a, b) => (b.score || 0) - (a.score || 0));
+
+      list.innerHTML = "";
+      sorted.forEach(p => {
+        const jaRespondeu = p.answeredQ === state.qIndex;
+        const badge = jaRespondeu
+          ? '<span class="badge-answered">✅ Respondeu</span>'
+          : '<span class="badge-thinking">⏳ Pensando...</span>';
+        const row = document.createElement("div");
+        row.className = "live-row";
+        row.innerHTML = `
+          <span><strong>${escapeHtml(p.name)}</strong>${badge}</span>
+          <span style="color:var(--cyan); font-weight:700;">${p.score || 0} pts</span>
+        `;
+        list.appendChild(row);
+      });
+
+      const btnNext = document.getElementById("btn-next-q");
+      if (state.answered) {
+        board.classList.add("show");
+        btnNext.style.display = "block";
+        btnNext.textContent = state.qIndex + 1 >= state.questions.length ? "🏆 Ver Placar Final" : "➡️ Próxima Pergunta";
+      } else {
+        board.classList.remove("show");
+        btnNext.style.display = "none";
+      }
     }
 
     function embaralhar(arr) {
@@ -652,7 +806,7 @@
       state.roomPassRaw = passRaw;
       state.roomKey = key;
       state.theme = document.getElementById("room-theme").value;
-      state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true } };
+      state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true, answeredQ: -1 } };
 
       document.getElementById("lobby-theme").textContent = state.theme;
       document.getElementById("lobby-pass").textContent = passRaw;
@@ -699,9 +853,7 @@
         }
       });
 
-      peer.on("open", () => {
-        setLobbyOnline(true);
-      });
+      peer.on("open", () => setLobbyOnline(true));
 
       peer.on("error", (err) => {
         if (err.type === "unavailable-id") {
@@ -713,23 +865,23 @@
       });
 
       peer.on("connection", (conn) => {
-        conn.on("open", () => {
-          conns[conn.peer] = conn;
-        });
+        conn.on("open", () => { conns[conn.peer] = conn; });
         conn.on("data", (msg) => {
           if (msg.type === "JOIN") {
-            state.players[msg.player.id] = { ...msg.player, score: 0, isHost: false };
+            state.players[msg.player.id] = { ...msg.player, score: 0, isHost: false, answeredQ: -1 };
             renderLobbyPlayers();
             broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
-          } else if (msg.type === "SCORE") {
-            if (state.players[msg.id]) state.players[msg.id].score = msg.score;
-            broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
-            renderPodium();
+          } else if (msg.type === "ANSWERED") {
+            if (state.players[msg.id]) {
+              state.players[msg.id].score = msg.score;
+              state.players[msg.id].answeredQ = msg.qIndex;
+            }
+            broadcastPeer({ type: "PLAYERS_SYNC", players: state.players });
+            if (document.getElementById("screen-quiz").classList.contains("active")) renderLiveBoard();
+            if (document.getElementById("screen-podium").classList.contains("active")) renderPodium();
           }
         });
-        conn.on("close", () => {
-          delete conns[conn.peer];
-        });
+        conn.on("close", () => { delete conns[conn.peer]; });
       });
     }
 
@@ -767,7 +919,7 @@
           }
           state.theme = data.theme;
           state.players = data.players || {};
-          state.players[state.id] = { id: state.id, name, score: 0, isHost: false };
+          state.players[state.id] = { id: state.id, name, score: 0, isHost: false, answeredQ: -1 };
           await fetch(`${dbUrl}/salas/${key}/players/${state.id}.json`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
@@ -814,7 +966,7 @@
               conectarPeerComTentativas(key, tentativa + 1, maxTentativas);
             } else {
               btn.disabled = false;
-              err.textContent = "Sala não encontrada! Confira se o anfitrião está com a sala 🟢 ONLINE (e, em redes diferentes, configure o Firebase).";
+              err.textContent = "Sala não encontrada! Confira se o anfitrião está com a sala 🟢 ONLINE.";
               limparRede();
             }
           }
@@ -837,9 +989,10 @@
             state.theme = msg.theme;
             document.getElementById("lobby-theme").textContent = state.theme;
             renderLobbyPlayers();
-            if (document.getElementById("screen-podium").classList.contains("active")) {
-              renderPodium();
-            }
+          } else if (msg.type === "PLAYERS_SYNC") {
+            state.players = msg.players;
+            if (document.getElementById("screen-quiz").classList.contains("active")) renderLiveBoard();
+            if (document.getElementById("screen-podium").classList.contains("active")) renderPodium();
           } else if (msg.type === "START_GAME") {
             state.questions = msg.questions;
             iniciarQuizLocal();
@@ -874,6 +1027,8 @@
               state.questions = data.questions;
               iniciarQuizLocal();
             }
+          } else if (document.getElementById("screen-quiz").classList.contains("active")) {
+            if (state.answered) renderLiveBoard();
           } else if (document.getElementById("screen-podium").classList.contains("active")) {
             renderPodium();
             if (data.status === "lobby" && !state.isHost) {
@@ -892,7 +1047,7 @@
       state.isHost = true;
       state.isSolo = true;
       state.theme = document.getElementById("room-theme").value;
-      state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true } };
+      state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true, answeredQ: -1 } };
       state.questions = embaralhar(BANCO_PERGUNTAS[state.theme]);
       iniciarQuizLocal();
     }
@@ -901,7 +1056,7 @@
     async function iniciarPartidaHost() {
       const perguntas = embaralhar(BANCO_PERGUNTAS[state.theme]);
       state.questions = perguntas;
-      Object.values(state.players).forEach(p => p.score = 0);
+      Object.values(state.players).forEach(p => { p.score = 0; p.answeredQ = -1; });
 
       if (useFirebase) {
         await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
@@ -924,6 +1079,7 @@
 
     function mostrarPergunta() {
       clearInterval(state.timer);
+      pararVoz();
       state.answered = false;
       const q = state.questions[state.qIndex];
       if (!q) { finalizarQuiz(); return; }
@@ -932,13 +1088,15 @@
       document.getElementById("quiz-score").textContent = `${state.score} pts`;
       document.getElementById("question-text").textContent = q.q;
       document.getElementById("quiz-feedback").textContent = "";
+      document.getElementById("live-board").classList.remove("show");
+      document.getElementById("btn-next-q").style.display = "none";
 
       const box = document.getElementById("options-box");
       box.innerHTML = "";
       q.opts.forEach((opt, idx) => {
         const btn = document.createElement("button");
         btn.className = "opt-btn";
-        btn.textContent = opt;
+        btn.innerHTML = `<strong style="color:var(--cyan); margin-right:6px;">${LETRAS[idx]})</strong> ${escapeHtml(opt)}`;
         btn.onclick = () => responder(idx, btn);
         box.appendChild(btn);
       });
@@ -953,17 +1111,22 @@
           responder(-1, null);
         }
       }, 1000);
+
+      // Lê automaticamente a pergunta e as respostas em voz alta
+      setTimeout(() => lerPerguntaAtual(), 350);
     }
 
     function atualizarTimer() {
       const pct = Math.max(0, (state.timeLeft / TEMPO_PERGUNTA) * 100);
       document.getElementById("timer-fill").style.width = pct + "%";
+      document.getElementById("quiz-time-text").textContent = `${state.timeLeft}s`;
     }
 
-    function responder(idx, btn) {
+    async function responder(idx, btn) {
       if (state.answered) return;
       state.answered = true;
       clearInterval(state.timer);
+      pararVoz();
 
       const q = state.questions[state.qIndex];
       const buttons = document.querySelectorAll(".opt-btn");
@@ -971,7 +1134,7 @@
 
       if (idx === q.a) {
         if (btn) btn.classList.add("correct");
-        const bonus = Math.max(10, state.timeLeft * 10);
+        const bonus = Math.max(10, state.timeLeft * 5);
         state.score += bonus;
         document.getElementById("quiz-feedback").textContent = `✅ Acertou! +${bonus} pts`;
       } else {
@@ -981,29 +1144,39 @@
       }
 
       document.getElementById("quiz-score").textContent = `${state.score} pts`;
-      setTimeout(() => {
-        state.qIndex++;
-        mostrarPergunta();
-      }, 1400);
-    }
 
-    async function finalizarQuiz() {
-      if (state.players[state.id]) state.players[state.id].score = state.score;
+      // Atualiza status local e sincroniza com a sala (sem enviar qual opção foi escolhida)
+      if (!state.players[state.id]) {
+        state.players[state.id] = { id: state.id, name: state.name, score: 0, isHost: state.isHost, answeredQ: -1 };
+      }
+      state.players[state.id].score = state.score;
+      state.players[state.id].answeredQ = state.qIndex;
 
       if (!state.isSolo) {
         if (useFirebase) {
-          await fetch(`${dbUrl}/salas/${state.roomKey}/players/${state.id}/score.json`, {
-            method: "PUT",
+          fetch(`${dbUrl}/salas/${state.roomKey}/players/${state.id}.json`, {
+            method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(state.score)
-          });
+            body: JSON.stringify({ score: state.score, answeredQ: state.qIndex })
+          }).catch(() => {});
         } else if (state.isHost) {
-          broadcastPeer({ type: "LOBBY_UPDATE", players: state.players, theme: state.theme });
+          broadcastPeer({ type: "PLAYERS_SYNC", players: state.players });
         } else if (hostConn && hostConn.open) {
-          hostConn.send({ type: "SCORE", id: state.id, score: state.score });
+          hostConn.send({ type: "ANSWERED", id: state.id, score: state.score, qIndex: state.qIndex });
         }
       }
 
+      // Mostra imediatamente o placar com quem já respondeu
+      renderLiveBoard();
+    }
+
+    function avancarPergunta() {
+      state.qIndex++;
+      mostrarPergunta();
+    }
+
+    function finalizarQuiz() {
+      pararVoz();
       renderPodium();
       showScreen("screen-podium");
       lancarConfetes();
@@ -1065,6 +1238,7 @@
 
     function sairSala() {
       clearInterval(state.timer);
+      pararVoz();
       limparRede();
       showScreen("screen-home");
     }
@@ -1075,7 +1249,7 @@
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
       const cores = ["#22d3ee", "#a855f7", "#ec4899", "#facc15", "#22c55e"];
-      const peças = Array.from({ length: 80 }, () => ({
+      const pecas = Array.from({ length: 80 }, () => ({
         x: Math.random() * canvas.width,
         y: -20 - Math.random() * 100,
         r: 4 + Math.random() * 5,
@@ -1085,7 +1259,7 @@
       let frames = 0;
       function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        peças.forEach(p => {
+        pecas.forEach(p => {
           p.y += p.v;
           ctx.fillStyle = p.c;
           ctx.fillRect(p.x, p.y, p.r, p.r);
