@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuizFamília Neon</title>
+  <title>QuizFamília Leite</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -147,7 +147,7 @@
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .quiz-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; gap: 8px; }
-    .voice-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+    .voice-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 
     .timer-bar { width: 100%; height: 9px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
     .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink)); transition: width 0.25s linear; }
@@ -315,6 +315,7 @@
       <div class="voice-bar">
         <button class="btn btn-secondary btn-small" id="btn-repeat-voice" onclick="lerPerguntaAtual()">🔊 Ouvir Novamente</button>
         <button class="btn btn-secondary btn-small" id="btn-toggle-voice" onclick="alternarVoz()">🔊 Voz: LIGADA</button>
+        <button class="btn btn-danger btn-small" id="btn-stop-game" style="display:none; margin-left:auto;" onclick="pararPartidaHost()">⏹️ Parar Partida</button>
       </div>
 
       <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
@@ -325,10 +326,9 @@
       <div class="live-board" id="live-board">
         <h3>
           <span>👥 Jogadores na rodada</span>
-          <span id="live-countdown" style="color:var(--muted); font-size:0.78rem;"></span>
+          <span id="live-countdown" style="color:var(--yellow); font-size:0.8rem;"></span>
         </h3>
         <div id="live-players-list"></div>
-        <button class="btn btn-primary btn-small" id="btn-next-q" style="width:100%; margin-top:10px; display:none;" onclick="avancarPergunta()">➡️ Próxima Pergunta</button>
       </div>
     </section>
 
@@ -426,6 +426,7 @@
     };
 
     const TEMPO_PERGUNTA = 40;
+    const INTERVALO_AUTO_SEG = 5;
     const PERGUNTAS_POR_PARTIDA = 8;
     const LETRAS = ["A", "B", "C", "D"];
     const LOCAL_ROOMS_KEY = "quizfamilia_salas_locais";
@@ -441,7 +442,9 @@
       name: "", isHost: false, isSolo: false,
       roomPassRaw: "", roomKey: "", theme: "Cultura Geral",
       players: {}, questions: [], qIndex: 0, score: 0,
-      answered: false, timer: null, timeLeft: TEMPO_PERGUNTA, matchRecorded: false
+      answered: false, timer: null, autoAdvanceTimer: null,
+      autoCountdown: 0, timeLeft: TEMPO_PERGUNTA, matchRecorded: false,
+      gameStopped: false
     };
 
     let peer = null, conns = {}, hostConn = null, pollInterval = null;
@@ -463,9 +466,20 @@
         document.getElementById("join-pass").value = senhaUrl;
       }
       carregarRanking();
+
+      window.addEventListener("pagehide", encerrarSalaAoFechar);
+      window.addEventListener("beforeunload", encerrarSalaAoFechar);
     })();
 
-    // ==================== PERGUNTAS SEM REPETIR ====================
+    function encerrarSalaAoFechar() {
+      if (!state.isHost || state.isSolo || !state.roomKey) return;
+      removerSalaLocal(state.roomKey);
+      if (useFirebase) {
+        const url = `${dbUrl}/salas/${state.roomKey}.json`;
+        fetch(url, { method: "DELETE", keepalive: true }).catch(() => {});
+      }
+    }
+
     function selecionarPerguntasSemRepetir(theme) {
       const banco = BANCO_PERGUNTAS[theme] || [];
       let usadasPorTema = {};
@@ -476,7 +490,6 @@
         .map((item, idx) => ({ item, idx }))
         .filter(({ idx }) => !usadas.includes(idx));
 
-      // Se já usou quase todas, reinicia o ciclo para não faltar pergunta na partida
       if (disponiveis.length < PERGUNTAS_POR_PARTIDA) {
         usadas = [];
         disponiveis = banco.map((item, idx) => ({ item, idx }));
@@ -489,15 +502,12 @@
       return escolhidas.map(e => e.item);
     }
 
-    // ==================== PLACAR DE CAMPEÕES (VITÓRIAS + PONTOS) ====================
     function chaveJogadorRanking(name) {
       return (name || "Jogador").trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "jogador";
     }
-
     function lerRankingLocal() {
       try { return JSON.parse(localStorage.getItem(LOCAL_RANK_KEY) || "{}"); } catch (e) { return {}; }
     }
-
     function salvarRankingLocal(map) {
       try { localStorage.setItem(LOCAL_RANK_KEY, JSON.stringify(map)); } catch (e) {}
     }
@@ -516,12 +526,7 @@
 
       box.innerHTML = lista.map((r, i) => {
         const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}º`;
-        return `
-          <div class="champ-row">
-            <span>${medal} <strong>${escapeHtml(r.name)}</strong></span>
-            <span class="champ-stats">${r.wins || 0} vit. • ${r.totalPoints || 0} pts</span>
-          </div>
-        `;
+        return `<div class="champ-row"><span>${medal} <strong>${escapeHtml(r.name)}</strong></span><span class="champ-stats">${r.wins || 0} vit. • ${r.totalPoints || 0} pts</span></div>`;
       }).join("");
     }
 
@@ -561,7 +566,6 @@
           : "Partida encerrada sem pontuação.";
       }
 
-      // Apenas o host (ou modo solo) grava no Firebase para evitar duplicar vitórias
       if (!state.isHost && !state.isSolo) {
         await carregarRanking();
         return;
@@ -591,11 +595,9 @@
           });
         } catch (e) {}
       }
-
       await carregarRanking();
     }
 
-    // ==================== VOZ & UTILITÁRIOS ====================
     function pararVoz() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
     function alternarVoz() {
       vozAtiva = !vozAtiva;
@@ -684,13 +686,14 @@
           const agora = Date.now();
           if (data && typeof data === "object") {
             Object.entries(data).forEach(([key, room]) => {
-              if (!room) return;
+              if (!room || room.status === "closed" || room.hostLeft) return;
               if (room.updatedAt && agora - room.updatedAt > 6 * 60 * 60 * 1000) return;
               const playersArr = room.players ? Object.values(room.players) : [];
-              const hostObj = playersArr.find(p => p.isHost) || playersArr[0];
+              const hostObj = playersArr.find(p => p.isHost);
+              if (!hostObj) return;
               salas.push({
                 key, passRaw: room.passRaw || key, theme: room.theme || "Cultura Geral",
-                hostName: hostObj?.name || "Anfitrião", count: playersArr.length, status: room.status || "lobby"
+                hostName: hostObj.name, count: playersArr.length, status: room.status || "lobby"
               });
             });
           }
@@ -757,14 +760,20 @@
         row.innerHTML = `<span><strong>${escapeHtml(p.name)}</strong>${badge}</span><span style="color:var(--cyan); font-weight:700;">${p.score || 0} pts</span>`;
         list.appendChild(row);
       });
-      const btnNext = document.getElementById("btn-next-q");
+
+      const cd = document.getElementById("live-countdown");
       if (state.answered) {
         board.classList.add("show");
-        btnNext.style.display = "block";
-        btnNext.textContent = state.qIndex + 1 >= state.questions.length ? "🏆 Ver Placar Final" : "➡️ Próxima Pergunta";
+        if (state.qIndex + 1 >= state.questions.length) {
+          cd.textContent = "Finalizando...";
+        } else if (state.isHost || state.isSolo) {
+          cd.textContent = `Próxima em ${state.autoCountdown}s...`;
+        } else {
+          cd.textContent = "Aguardando próxima...";
+        }
       } else {
         board.classList.remove("show");
-        btnNext.style.display = "none";
+        cd.textContent = "";
       }
     }
 
@@ -786,7 +795,7 @@
       if (!name) { err.textContent = "Digite seu nome primeiro."; return; }
       if (key.length < 3) { err.textContent = "Crie uma senha com pelo menos 3 letras ou números."; return; }
 
-      state.name = name; state.isHost = true; state.isSolo = false;
+      state.name = name; state.isHost = true; state.isSolo = false; state.gameStopped = false;
       state.roomPassRaw = passRaw; state.roomKey = key;
       state.theme = document.getElementById("room-theme").value;
       state.players = { [state.id]: { id: state.id, name, score: 0, isHost: true, answeredQ: -1 } };
@@ -804,8 +813,8 @@
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              theme: state.theme, passRaw, status: "lobby",
-              players: state.players, questions: [], updatedAt: Date.now()
+              theme: state.theme, passRaw, status: "lobby", hostLeft: false,
+              currentQ: 0, players: state.players, questions: [], updatedAt: Date.now()
             })
           });
           if (!res.ok) throw new Error("RTDB PUT falhou");
@@ -856,7 +865,7 @@
       if (!name) { err.textContent = "Digite seu nome primeiro."; return; }
       if (key.length < 3) { err.textContent = "Digite a senha correta da sala."; return; }
 
-      state.name = name; state.isHost = false; state.isSolo = false;
+      state.name = name; state.isHost = false; state.isSolo = false; state.gameStopped = false;
       state.roomPassRaw = passRaw; state.roomKey = key;
 
       if (useFirebase) {
@@ -865,7 +874,10 @@
           const res = await fetch(`${dbUrl}/salas/${key}.json`);
           if (!res.ok) throw new Error();
           const data = await res.json();
-          if (!data) { err.textContent = "Sala não encontrada! Confira a senha."; return; }
+          if (!data || data.status === "closed" || data.hostLeft) {
+            err.textContent = "Essa sala foi encerrada ou não existe.";
+            return;
+          }
           state.theme = data.theme;
           state.players = data.players || {};
           state.players[state.id] = { id: state.id, name, score: 0, isHost: false, answeredQ: -1 };
@@ -912,6 +924,9 @@
           if (msg.type === "LOBBY_UPDATE") { state.players = msg.players; state.theme = msg.theme; document.getElementById("lobby-theme").textContent = state.theme; renderLobbyPlayers(); }
           else if (msg.type === "PLAYERS_SYNC") { state.players = msg.players; if (document.getElementById("screen-quiz").classList.contains("active")) renderLiveBoard(); if (document.getElementById("screen-podium").classList.contains("active")) renderPodium(); }
           else if (msg.type === "START_GAME") { state.questions = msg.questions; iniciarQuizLocal(); }
+          else if (msg.type === "NEXT_Q") { sincronizarPerguntaConvidado(msg.qIndex); }
+          else if (msg.type === "STOP_GAME") { encerrarPartidaPorParada(); }
+          else if (msg.type === "ROOM_CLOSED") { expulsarPorSalaFechada(); }
           else if (msg.type === "BACK_TO_LOBBY") { renderLobbyPlayers(); showScreen("screen-lobby"); }
         });
       });
@@ -921,23 +936,55 @@
       });
     }
 
+    function expulsarPorSalaFechada() {
+      limparTimers();
+      pararVoz();
+      limparRede();
+      showScreen("screen-home");
+      document.getElementById("home-error").textContent = "O anfitrião saiu e a sala foi fechada.";
+      carregarSalasDisponiveis();
+    }
+
     function iniciarPollingFirebase() {
       if (pollInterval) clearInterval(pollInterval);
       pollInterval = setInterval(async () => {
         try {
           const res = await fetch(`${dbUrl}/salas/${state.roomKey}.json`);
+          if (res.status === 404) {
+            if (!state.isHost) expulsarPorSalaFechada();
+            return;
+          }
           if (!res.ok) return;
           const data = await res.json();
-          if (!data) return;
+          if (!data || data.status === "closed" || data.hostLeft) {
+            if (!state.isHost) expulsarPorSalaFechada();
+            return;
+          }
+
           state.players = data.players || {};
+
           if (document.getElementById("screen-lobby").classList.contains("active")) {
             renderLobbyPlayers();
-            if (data.status === "playing" && !state.isHost && data.questions?.length) { state.questions = data.questions; iniciarQuizLocal(); }
+            if (data.status === "playing" && !state.isHost && data.questions?.length) {
+              state.questions = data.questions;
+              iniciarQuizLocal(data.currentQ || 0);
+            }
           } else if (document.getElementById("screen-quiz").classList.contains("active")) {
+            if (data.status === "stopped" && !state.isHost) {
+              encerrarPartidaPorParada();
+              return;
+            }
+            if (!state.isHost && typeof data.currentQ === "number" && data.currentQ !== state.qIndex) {
+              sincronizarPerguntaConvidado(data.currentQ);
+              return;
+            }
             if (state.answered) renderLiveBoard();
           } else if (document.getElementById("screen-podium").classList.contains("active")) {
             renderPodium();
-            if (data.status === "lobby" && !state.isHost) { renderLobbyPlayers(); showScreen("screen-lobby"); }
+            if (data.status === "lobby" && !state.isHost) {
+              renderLobbyPlayers();
+              showScreen("screen-lobby");
+            }
           }
         } catch (e) {}
       }, 1500);
@@ -945,40 +992,87 @@
 
     function jogarSolo() {
       state.name = document.getElementById("player-name").value.trim() || "Você";
-      state.isHost = true; state.isSolo = true;
+      state.isHost = true; state.isSolo = true; state.gameStopped = false;
       state.theme = document.getElementById("room-theme").value;
       state.players = { [state.id]: { id: state.id, name: state.name, score: 0, isHost: true, answeredQ: -1 } };
       state.questions = selecionarPerguntasSemRepetir(state.theme);
-      iniciarQuizLocal();
+      iniciarQuizLocal(0);
     }
 
     async function iniciarPartidaHost() {
       const perguntas = selecionarPerguntasSemRepetir(state.theme);
       state.questions = perguntas;
+      state.gameStopped = false;
       Object.values(state.players).forEach(p => { p.score = 0; p.answeredQ = -1; });
+
       if (useFirebase) {
         await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
           method: "PATCH", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "playing", questions: perguntas, players: state.players, updatedAt: Date.now() })
+          body: JSON.stringify({ status: "playing", currentQ: 0, questions: perguntas, players: state.players, updatedAt: Date.now() })
         });
       } else {
         broadcastPeer({ type: "START_GAME", questions: perguntas });
       }
-      iniciarQuizLocal();
+      iniciarQuizLocal(0);
     }
 
-    function iniciarQuizLocal() { state.qIndex = 0; state.score = 0; state.matchRecorded = false; showScreen("screen-quiz"); mostrarPergunta(); }
+    async function pararPartidaHost() {
+      state.gameStopped = true;
+      limparTimers();
+      pararVoz();
+      if (!state.isSolo) {
+        if (useFirebase) {
+          await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
+            method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "stopped", updatedAt: Date.now() })
+          }).catch(() => {});
+        } else {
+          broadcastPeer({ type: "STOP_GAME" });
+        }
+      }
+      encerrarPartidaPorParada();
+    }
+
+    function encerrarPartidaPorParada() {
+      limparTimers();
+      pararVoz();
+      finalizarQuiz();
+    }
+
+    function iniciarQuizLocal(startQ = 0) {
+      state.qIndex = startQ;
+      state.score = 0;
+      state.matchRecorded = false;
+      state.gameStopped = false;
+      document.getElementById("btn-stop-game").style.display = (state.isHost || state.isSolo) ? "inline-flex" : "none";
+      showScreen("screen-quiz");
+      mostrarPergunta();
+    }
+
+    function sincronizarPerguntaConvidado(novoIdx) {
+      limparTimers();
+      if (novoIdx >= state.questions.length) {
+        finalizarQuiz();
+        return;
+      }
+      state.qIndex = novoIdx;
+      mostrarPergunta();
+    }
 
     function mostrarPergunta() {
-      clearInterval(state.timer); pararVoz(); state.answered = false;
+      limparTimers();
+      pararVoz();
+      state.answered = false;
       const q = state.questions[state.qIndex];
       if (!q) { finalizarQuiz(); return; }
+
       document.getElementById("quiz-progress").textContent = `Pergunta ${state.qIndex + 1}/${state.questions.length}`;
       document.getElementById("quiz-score").textContent = `${state.score} pts`;
       document.getElementById("question-text").textContent = q.q;
       document.getElementById("quiz-feedback").textContent = "";
       document.getElementById("live-board").classList.remove("show");
-      document.getElementById("btn-next-q").style.display = "none";
+      document.getElementById("live-countdown").textContent = "";
+
       const box = document.getElementById("options-box");
       box.innerHTML = "";
       q.opts.forEach((opt, idx) => {
@@ -988,6 +1082,7 @@
         btn.onclick = () => responder(idx, btn);
         box.appendChild(btn);
       });
+
       state.timeLeft = TEMPO_PERGUNTA;
       atualizarTimer();
       state.timer = setInterval(() => {
@@ -1003,11 +1098,13 @@
     }
 
     async function responder(idx, btn) {
-      if (state.answered) return;
+      if (state.answered || state.gameStopped) return;
       state.answered = true; clearInterval(state.timer); pararVoz();
+
       const q = state.questions[state.qIndex];
       const buttons = document.querySelectorAll(".opt-btn");
       buttons.forEach(b => b.disabled = true);
+
       if (idx === q.a) {
         if (btn) btn.classList.add("correct");
         const bonus = Math.max(10, state.timeLeft * 5);
@@ -1019,9 +1116,11 @@
         document.getElementById("quiz-feedback").textContent = idx === -1 ? "⏰ Tempo esgotado!" : "❌ Quase! A correta está em verde.";
       }
       document.getElementById("quiz-score").textContent = `${state.score} pts`;
+
       if (!state.players[state.id]) state.players[state.id] = { id: state.id, name: state.name, score: 0, isHost: state.isHost, answeredQ: -1 };
       state.players[state.id].score = state.score;
       state.players[state.id].answeredQ = state.qIndex;
+
       if (!state.isSolo) {
         if (useFirebase) {
           fetch(`${dbUrl}/salas/${state.roomKey}/players/${state.id}.json`, {
@@ -1030,11 +1129,48 @@
         } else if (state.isHost) broadcastPeer({ type: "PLAYERS_SYNC", players: state.players });
         else if (hostConn?.open) hostConn.send({ type: "ANSWERED", id: state.id, score: state.score, qIndex: state.qIndex });
       }
-      renderLiveBoard();
+
+      if (state.isHost || state.isSolo) {
+        iniciarContagemAutomatica();
+      } else {
+        renderLiveBoard();
+      }
     }
 
-    function avancarPergunta() { state.qIndex++; mostrarPergunta(); }
+    function iniciarContagemAutomatica() {
+      clearInterval(state.autoAdvanceTimer);
+      state.autoCountdown = INTERVALO_AUTO_SEG;
+      renderLiveBoard();
+
+      state.autoAdvanceTimer = setInterval(async () => {
+        if (state.gameStopped) { clearInterval(state.autoAdvanceTimer); return; }
+        state.autoCountdown--;
+        renderLiveBoard();
+        if (state.autoCountdown <= 0) {
+          clearInterval(state.autoAdvanceTimer);
+          const nextQ = state.qIndex + 1;
+          if (nextQ >= state.questions.length) {
+            finalizarQuiz();
+            return;
+          }
+          if (!state.isSolo) {
+            if (useFirebase) {
+              await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
+                method: "PATCH", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ currentQ: nextQ, updatedAt: Date.now() })
+              }).catch(() => {});
+            } else {
+              broadcastPeer({ type: "NEXT_Q", qIndex: nextQ });
+            }
+          }
+          state.qIndex = nextQ;
+          mostrarPergunta();
+        }
+      }, 1000);
+    }
+
     async function finalizarQuiz() {
+      limparTimers();
       pararVoz();
       renderPodium();
       showScreen("screen-podium");
@@ -1055,11 +1191,13 @@
     }
 
     async function voltarAoLobby() {
+      limparTimers();
       if (state.isSolo) { showScreen("screen-home"); return; }
       if (state.isHost) {
+        state.gameStopped = false;
         if (useFirebase) {
           await fetch(`${dbUrl}/salas/${state.roomKey}.json`, {
-            method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "lobby", updatedAt: Date.now() })
+            method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "lobby", currentQ: 0, updatedAt: Date.now() })
           });
         } else broadcastPeer({ type: "BACK_TO_LOBBY" });
       }
@@ -1081,6 +1219,11 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
+    function limparTimers() {
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      if (state.autoAdvanceTimer) { clearInterval(state.autoAdvanceTimer); state.autoAdvanceTimer = null; }
+    }
+
     function limparRede() {
       if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
       if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
@@ -1089,13 +1232,34 @@
     }
 
     async function sairSala() {
-      clearInterval(state.timer); pararVoz();
-      if (state.isHost && state.roomKey) {
-        removerSalaLocal(state.roomKey);
-        if (useFirebase) fetch(`${dbUrl}/salas/${state.roomKey}.json`, { method: "DELETE" }).catch(() => {});
+      limparTimers();
+      pararVoz();
+      const wasHost = state.isHost && !state.isSolo;
+      const key = state.roomKey;
+
+      if (wasHost && key) {
+        removerSalaLocal(key);
+        if (useFirebase) {
+          try {
+            await fetch(`${dbUrl}/salas/${key}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: "closed", hostLeft: true, updatedAt: Date.now() })
+            });
+            await fetch(`${dbUrl}/salas/${key}.json`, { method: "DELETE" });
+          } catch (e) {}
+        } else {
+          broadcastPeer({ type: "ROOM_CLOSED" });
+        }
+      } else if (!state.isSolo && key && useFirebase) {
+        fetch(`${dbUrl}/salas/${key}/players/${state.id}.json`, { method: "DELETE" }).catch(() => {});
       }
+
+      state.roomKey = "";
+      state.isHost = false;
       limparRede();
       showScreen("screen-home");
+      carregarSalasDisponiveis();
     }
 
     function lancarConfetes() {
