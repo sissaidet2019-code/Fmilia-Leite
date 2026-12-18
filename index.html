@@ -188,7 +188,7 @@
 
     <div id="header-room-badge" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-cyan-200 backdrop-blur-md">
       <span class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></span>
-      <span>Sala: <strong id="header-room-code" class="tracking-widest text-white">-----</strong></span>
+      <span>Senha: <strong id="header-room-code" class="tracking-widest text-white">-----</strong></span>
     </div>
   </header>
 
@@ -206,7 +206,7 @@
           Diversão em família na velocidade da <span class="text-gradient">luz!</span>
         </h1>
         <p class="text-slate-300/90 text-sm sm:text-base">
-          Crie uma sala, envie o código no grupo da família e descubra quem é o verdadeiro mestre dos conhecimentos!
+          Crie uma sala com a sua senha, envie no grupo da família e descubra quem é o verdadeiro mestre dos conhecimentos!
         </p>
       </div>
 
@@ -286,7 +286,7 @@
         </div>
 
         <!-- Configurações: Perguntas e Tempo -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2.5">
               Número de Perguntas
@@ -310,9 +310,38 @@
           </div>
         </div>
 
+        <!-- Senha da Sala (definida pelo anfitrião) -->
+        <div class="mb-7">
+          <label for="create-password-input" class="block text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">
+            Crie a Senha da Sala
+          </label>
+          <div class="relative">
+            <i class="ph-bold ph-lock-key absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+            <input
+              id="create-password-input"
+              type="text"
+              maxlength="24"
+              placeholder="Ex: familia2026, silva10, domingo..."
+              autocomplete="off"
+              class="w-full pl-11 pr-12 py-3.5 rounded-2xl bg-black/40 border border-white/15 text-white placeholder-slate-400 focus:outline-none focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/25 transition font-semibold tracking-wide"
+            />
+            <button
+              type="button"
+              onclick="alternarVisibilidadeSenha('create-password-input', 'create-eye-icon')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-neon-cyan transition cursor-pointer"
+              title="Mostrar ou ocultar senha"
+            >
+              <i id="create-eye-icon" class="ph-bold ph-eye text-xl"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">
+            Use letras e/ou números (mínimo 3 caracteres). Não diferencia maiúsculas de minúsculas.
+          </p>
+        </div>
+
         <button id="btn-confirm-create" onclick="criarSalaHost()" class="btn-neon-primary w-full py-4 rounded-2xl font-display font-bold text-lg text-white flex items-center justify-center gap-2 cursor-pointer">
           <i class="ph-bold ph-rocket-launch text-xl"></i>
-          <span>Gerar Código da Sala</span>
+          <span>Criar Sala com esta Senha</span>
         </button>
       </div>
     </section>
@@ -323,25 +352,52 @@
         <div class="flex items-center justify-between mb-6">
           <div>
             <h2 class="font-display font-bold text-2xl text-white">Entrar na Sala</h2>
-            <p class="text-slate-300 text-sm">Digite o código enviado pelo anfitrião</p>
+            <p class="text-slate-300 text-sm">Digite seu nome e a senha da sala</p>
           </div>
           <button onclick="voltarInicio()" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition" title="Voltar">
             <i class="ph-bold ph-arrow-left text-xl"></i>
           </button>
         </div>
 
+        <div class="mb-4">
+          <label for="join-name-input" class="block text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">
+            Seu nome ou apelido
+          </label>
+          <div class="relative">
+            <i class="ph-bold ph-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+            <input
+              id="join-name-input"
+              type="text"
+              maxlength="18"
+              placeholder="Ex: Tio Carlos, Ana, Vovó..."
+              class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 text-white placeholder-slate-400 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/25 transition font-medium"
+            />
+          </div>
+        </div>
+
         <div class="mb-5">
           <label for="join-code-input" class="block text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">
-            Código da Sala (5 caracteres)
+            Senha da Sala
           </label>
-          <input
-            id="join-code-input"
-            type="text"
-            maxlength="6"
-            placeholder="EX: A7K9P"
-            autocomplete="off"
-            class="w-full py-4 px-4 rounded-2xl bg-black/40 border border-white/15 text-center font-display font-black text-3xl tracking-[0.28em] uppercase text-neon-cyan placeholder-slate-500 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/25 transition"
-          />
+          <div class="relative">
+            <i class="ph-bold ph-lock-key absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+            <input
+              id="join-code-input"
+              type="password"
+              maxlength="24"
+              placeholder="Digite a senha criada pelo anfitrião"
+              autocomplete="off"
+              class="w-full pl-11 pr-12 py-4 rounded-2xl bg-black/40 border border-white/15 text-center font-display font-bold text-xl tracking-wider text-neon-cyan placeholder-slate-500 focus:outline-none focus:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/25 transition"
+            />
+            <button
+              type="button"
+              onclick="alternarVisibilidadeSenha('join-code-input', 'join-eye-icon')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-neon-cyan transition cursor-pointer"
+              title="Mostrar ou ocultar senha"
+            >
+              <i id="join-eye-icon" class="ph-bold ph-eye text-xl"></i>
+            </button>
+          </div>
         </div>
 
         <button id="btn-confirm-join" onclick="entrarNaSala()" class="btn-neon-cyan w-full py-4 rounded-2xl font-display font-bold text-lg flex items-center justify-center gap-2 cursor-pointer">
@@ -357,17 +413,17 @@
     <section id="view-lobby" class="hidden animate-view">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
 
-        <!-- Card do Código e Compartilhamento -->
+        <!-- Card da Senha e Compartilhamento -->
         <div class="md:col-span-5 glass-card rounded-3xl p-6 flex flex-col items-center text-center">
-          <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300 mb-1">Código da Sala</span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300 mb-1">Senha da Sala</span>
           <div class="w-full py-4 px-3 rounded-2xl bg-black/40 border border-neon-cyan/35 animate-pulse-glow mb-4">
-            <div id="lobby-room-code" class="font-display font-black text-4xl sm:text-5xl tracking-[0.2em] text-white select-all">-----</div>
+            <div id="lobby-room-code" class="font-display font-black text-3xl sm:text-4xl tracking-wider text-white break-all select-all">-----</div>
           </div>
 
           <div class="w-full flex flex-col gap-2.5 mb-5">
             <button onclick="copiarCodigo()" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
               <i class="ph-bold ph-copy text-neon-cyan text-lg"></i>
-              <span>Copiar Código</span>
+              <span>Copiar Senha</span>
             </button>
             <button onclick="compartilharWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
               <i class="ph-fill ph-whatsapp-logo text-emerald-400 text-lg"></i>
@@ -693,7 +749,19 @@
     // =========================================================================
     // ESTADO GLOBAL DO JOGO
     // =========================================================================
-    const PEER_PREFIX = 'quizfam-';
+    const PEER_PREFIX = 'quizfamilia-sala-';
+    const PEER_CONFIG = {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+          { urls: 'stun:stun4.l.google.com:19302' }
+        ]
+      }
+    };
     let peer = null;
     let hostConn = null;        // Conexão do Guest com o Host
     let guestConns = {};        // Conexões do Host com os Guests: { peerId: conn }
@@ -726,16 +794,22 @@
 
       // Recupera nome salvo localmente
       const savedName = localStorage.getItem('quizfam_name');
-      if (savedName) document.getElementById('player-name').value = savedName;
+      if (savedName) {
+        document.getElementById('player-name').value = savedName;
+        const joinNameEl = document.getElementById('join-name-input');
+        if (joinNameEl) joinNameEl.value = savedName;
+      }
 
-      // Verifica se veio por link com ?sala=CODIGO
+      // Verifica se veio por link com ?senha=SENHA (ou ?sala= antigo)
       const params = new URLSearchParams(window.location.search);
-      const salaParam = params.get('sala');
-      if (salaParam) {
-        const cleanCode = salaParam.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-        document.getElementById('join-code-input').value = cleanCode;
-        mostrarView('view-join');
-        toast(`Código da sala ${cleanCode} preenchido! Digite seu nome se ainda não digitou.`, 'info');
+      const senhaParam = params.get('senha') || params.get('sala');
+      if (senhaParam) {
+        const cleanPass = normalizarSenha(senhaParam);
+        if (cleanPass) {
+          document.getElementById('join-code-input').value = senhaParam.trim();
+          mostrarView('view-join');
+          toast('Senha preenchida pelo link! Confira seu nome e clique em Conectar.', 'info');
+        }
       }
     });
 
@@ -759,43 +833,43 @@
         badge.classList.remove('flex');
       }
     }
-
-    function toast(msg, tipo = 'info') {
-      const container = document.getElementById('toast-container');
-      const div = document.createElement('div');
-      const cores = {
-        info: 'bg-slate-900/95 border-cyan-400/50 text-cyan-100',
-        success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
-        error: 'bg-rose-950/95 border-rose-400/60 text-rose-100',
-        warning: 'bg-amber-950/95 border-amber-400/60 text-amber-100'
-      };
-      div.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-sm font-semibold text-center transition-all duration-300 ${cores[tipo] || cores.info}`;
-      div.textContent = msg;
-      container.appendChild(div);
-      setTimeout(() => {
-        div.style.opacity = '0';
-        div.style.transform = 'translateY(-10px)';
-        setTimeout(() => div.remove(), 300);
-      }, 3400);
-    }
-
-    function obterNomeJogador() {
-      const input = document.getElementById('player-name');
-      let nome = (input.value || '').trim();
+    function obterNomeJogador(inputId = 'player-name') {
+      const input = document.getElementById(inputId) || document.getElementById('player-name');
+      let nome = (input ? input.value : '').trim();
       if (!nome) {
         nome = 'Jogador ' + Math.floor(10 + Math.random() * 89);
-        input.value = nome;
+        if (input) input.value = nome;
       }
       localStorage.setItem('quizfam_name', nome);
+      const homeEl = document.getElementById('player-name');
+      const joinEl = document.getElementById('join-name-input');
+      if (homeEl) homeEl.value = nome;
+      if (joinEl) joinEl.value = nome;
       state.myName = nome;
       return nome;
     }
 
-    function gerarCodigoSala() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-      return code;
+    function normalizarSenha(valor) {
+      return (valor || '')
+        .toString()
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function alternarVisibilidadeSenha(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (!input || !icon) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'ph-bold ph-eye-slash text-xl';
+      } else {
+        input.type = 'password';
+        icon.className = 'ph-bold ph-eye text-xl';
+      }
     }
 
     function embaralhar(array) {
@@ -888,67 +962,56 @@
     }
 
     function abrirEntrarSala() {
-      obterNomeJogador();
+      obterNomeJogador('player-name');
       mostrarView('view-join');
       document.getElementById('join-status-text').textContent = '';
     }
 
     // =========================================================================
-    // MODO SOLO (TESTAR RÁPIDO SEM OUTRO CELULAR)
-    // =========================================================================
-    function iniciarModoSolo() {
-      obterNomeJogador();
-      destruirConexoes();
-      state.isHost = true;
-      state.isSolo = true;
-      state.myId = 'solo-me';
-      state.roomCode = 'SOLO';
-      state.themeId = 'familia';
-      state.totalRounds = 5;
-      state.timePerQuestion = 20;
-      state.players = [{ id: state.myId, name: state.myName, score: 0, isHost: true, answered: false }];
-      state.questions = embaralhar(BANCO_PERGUNTAS[state.themeId]).slice(0, state.totalRounds);
-      state.currentRound = 0;
-      toast('Modo Solo iniciado! Responda 5 perguntas rápidas.', 'info');
-      exibirPergunta(state.questions[0], 0, state.totalRounds, state.timePerQuestion, getTemaNome(state.themeId));
-    }
-
-    // =========================================================================
-    // FLUXO HOST (CRIAR SALA COM PEERJS)
+    // FLUXO HOST (CRIAR SALA COM PEERJS USANDO SENHA PERSONALIZADA)
     // =========================================================================
     function criarSalaHost() {
-      obterNomeJogador();
+      obterNomeJogador('player-name');
+
+      const rawPassword = (document.getElementById('create-password-input').value || '').trim();
+      const normalizedPassword = normalizarSenha(rawPassword);
+
+      if (normalizedPassword.length < 3) {
+        toast('Digite uma senha válida com pelo menos 3 letras ou números (sem espaços).', 'warning');
+        document.getElementById('create-password-input').focus();
+        return;
+      }
+
       destruirConexoes();
 
       const btn = document.getElementById('btn-confirm-create');
       btn.disabled = true;
       btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-xl"></i><span>Criando sala...</span>`;
 
-      const code = gerarCodigoSala();
-      const peerId = PEER_PREFIX + code;
+      const peerId = PEER_PREFIX + normalizedPassword;
 
       try {
-        peer = new Peer(peerId, { debug: 0 });
+        peer = new Peer(peerId, PEER_CONFIG);
       } catch (err) {
         btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Gerar Código da Sala</span>`;
+        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
         toast('Erro ao iniciar conexão PeerJS. Verifique sua internet.', 'error');
         return;
       }
 
       peer.on('open', (id) => {
         btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Gerar Código da Sala</span>`;
+        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
 
         state.isHost = true;
         state.isSolo = false;
-        state.roomCode = code;
+        state.roomCode = rawPassword;
         state.myId = id;
         state.players = [{ id, name: state.myName, score: 0, isHost: true, answered: false }];
 
         atualizarLobbyUI();
         mostrarView('view-lobby');
-        toast(`Sala ${code} criada com sucesso! Compartilhe com a família.`, 'success');
+        toast(`Sala criada com a senha "${rawPassword}"! Compartilhe com a família.`, 'success');
       });
 
       peer.on('connection', (conn) => {
@@ -975,9 +1038,10 @@
 
       peer.on('error', (err) => {
         btn.disabled = false;
-        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Gerar Código da Sala</span>`;
+        btn.innerHTML = `<i class="ph-bold ph-rocket-launch text-xl"></i><span>Criar Sala com esta Senha</span>`;
         if (err.type === 'unavailable-id') {
-          criarSalaHost(); // Tenta outro código automaticamente
+          toast('Essa senha já está em uso por outra sala! Escolha uma senha diferente.', 'error');
+          document.getElementById('create-password-input').focus();
         } else {
           toast('Não foi possível criar a sala. Tente novamente em instantes.', 'error');
         }
@@ -1041,16 +1105,18 @@
     }
 
     // =========================================================================
-    // FLUXO GUEST (ENTRAR NA SALA)
+    // FLUXO GUEST (ENTRAR NA SALA COM SENHA)
     // =========================================================================
     function entrarNaSala() {
-      obterNomeJogador();
-      const inputCode = document.getElementById('join-code-input');
-      const code = (inputCode.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      obterNomeJogador('join-name-input');
+      const inputPassword = document.getElementById('join-code-input');
+      const rawPassword = (inputPassword.value || '').trim();
+      const normalizedPassword = normalizarSenha(rawPassword);
       const statusEl = document.getElementById('join-status-text');
 
-      if (code.length < 4) {
-        toast('Digite o código da sala (ex: A7K9P).', 'warning');
+      if (normalizedPassword.length < 3) {
+        toast('Digite a senha da sala (mínimo 3 letras ou números).', 'warning');
+        inputPassword.focus();
         return;
       }
 
@@ -1058,10 +1124,10 @@
       const btn = document.getElementById('btn-confirm-join');
       btn.disabled = true;
       btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-xl"></i><span>Conectando...</span>`;
-      statusEl.textContent = `Procurando a sala ${code}...`;
+      statusEl.textContent = `Procurando a sala...`;
 
       try {
-        peer = new Peer(undefined, { debug: 0 });
+        peer = new Peer(undefined, PEER_CONFIG);
       } catch (err) {
         resetarBotaoEntrar();
         toast('Erro ao iniciar PeerJS. Verifique sua conexão.', 'error');
@@ -1072,15 +1138,15 @@
         state.isHost = false;
         state.isSolo = false;
         state.myId = myId;
-        state.roomCode = code;
+        state.roomCode = rawPassword;
 
-        hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        hostConn = peer.connect(PEER_PREFIX + normalizedPassword, { reliable: true });
 
         const timeoutConexao = setTimeout(() => {
           if (!hostConn || !hostConn.open) {
             resetarBotaoEntrar();
-            statusEl.textContent = 'Tempo esgotado. Confira se o código está correto.';
-            toast('Não foi possível encontrar a sala. Verifique o código.', 'error');
+            statusEl.textContent = 'Sala não encontrada com essa senha. Confira se digitou certinho ou se o criador já abriu a sala.';
+            toast('Sala não encontrada com essa senha. Confira se digitou certinho ou se o criador já abriu a sala.', 'error');
           }
         }, 10000);
 
@@ -1089,7 +1155,7 @@
           resetarBotaoEntrar();
           hostConn.send({ type: 'JOIN', name: state.myName });
           mostrarView('view-lobby');
-          toast(`Você entrou na sala ${code}!`, 'success');
+          toast('Conectado na sala com sucesso!', 'success');
         });
 
         hostConn.on('data', (data) => {
@@ -1104,15 +1170,16 @@
         hostConn.on('error', () => {
           clearTimeout(timeoutConexao);
           resetarBotaoEntrar();
-          toast('Erro ao conectar na sala. Confira o código.', 'error');
+          statusEl.textContent = 'Sala não encontrada com essa senha. Confira se digitou certinho ou se o criador já abriu a sala.';
+          toast('Erro ao conectar na sala. Confira a senha digitada.', 'error');
         });
       });
 
       peer.on('error', (err) => {
         resetarBotaoEntrar();
         if (err.type === 'peer-unavailable') {
-          statusEl.textContent = `Sala "${code}" não encontrada.`;
-          toast(`Sala ${code} não encontrada. Peça para o anfitrião conferir o código.`, 'error');
+          statusEl.textContent = 'Sala não encontrada com essa senha. Confira se digitou certinho ou se o criador já abriu a sala.';
+          toast('Sala não encontrada com essa senha. Confira se digitou certinho ou se o criador já abriu a sala.', 'error');
         } else {
           toast('Falha de rede ao conectar. Tente novamente.', 'error');
         }
@@ -1209,15 +1276,15 @@
     }
 
     function copiarCodigo() {
-      const code = state.roomCode;
-      if (!code) return;
+      const senha = state.roomCode;
+      if (!senha) return;
       const temp = document.createElement('textarea');
-      temp.value = code;
+      temp.value = senha;
       document.body.appendChild(temp);
       temp.select();
       try {
         document.execCommand('copy');
-        toast(`Código ${code} copiado!`, 'success');
+        toast(`Senha "${senha}" copiada!`, 'success');
       } catch (e) {
         toast('Não foi possível copiar automaticamente.', 'error');
       }
@@ -1226,8 +1293,8 @@
 
     function compartilharWhatsApp() {
       const baseUrl = window.location.href.split('?')[0];
-      const link = `${baseUrl}?sala=${state.roomCode}`;
-      const texto = `Vem jogar QuizFamília Neon comigo! 🎉\nTema: ${getTemaNome(state.themeId)}\nCódigo da sala: *${state.roomCode}*\nOu entre direto pelo link:\n${link}`;
+      const link = `${baseUrl}?senha=${encodeURIComponent(normalizarSenha(state.roomCode))}`;
+      const texto = `Vem jogar QuizFamília Neon comigo! 🎉\nTema: ${getTemaNome(state.themeId)}\nSenha da sala: *${state.roomCode}*\nOu entre direto pelo link:\n${link}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
     }
 
